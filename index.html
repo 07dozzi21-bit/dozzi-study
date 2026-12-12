@@ -592,7 +592,7 @@ function renderTaskScores(){
   h+='<div class="card"><h2>보충 필요 <span class="mute" style="font-size:13px;font-weight:500">정답률 50% 이하</span></h2>'+(low.length?low.slice().reverse().map(item).join(''):'<p class="mute" style="margin:0;font-size:14px">없어요.</p>')+'</div>';
   h+='<div class="card"><h2>전체 기록</h2>'+its.slice().reverse().map(item).join('')+'</div>';
   $('scTask').innerHTML=h;
-  lineChart($('tchart'),its.map(i=>({k:i.k,v:pct(i.sc),col:i.s.b})),{lo:0,hi:100,inv:false,ticks:[0,50,100],col:sj?sj.b:'var(--deep)',fmt:t=>t+'%'});
+  foldify($('scTask'),'task');lineChart($('tchart'),its.map(i=>({k:i.k,v:pct(i.sc),col:i.s.b})),{lo:0,hi:100,inv:false,ticks:[0,50,100],col:sj?sj.b:'var(--deep)',fmt:t=>t+'%'});
 }
 function renderScore(){
   document.querySelectorAll('#scseg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===scm));
@@ -693,7 +693,7 @@ function renderProg(){
   // overdue list
   const od=[];for(let k=addDays(todayKey,-1);k>=MIN&&od.length<12;k=addDays(k,-1)){SUBJ.forEach(s=>{if(planned(k,s.k)&&!day(k).checks?.[s.k]?.done)od.push({k,s})})}
   h+='<div class="card"><h2>밀린 할 일 <span class="mute" style="font-size:13px;font-weight:500">어제까지</span></h2>'+(od.length?od.map(o=>'<button class="titem" data-go="'+o.k+'|'+o.s.k+'" style="--c:'+o.s.c+';--b:'+o.s.b+'"><span class="tag">'+o.s.n+'</span><div class="tx"><b>'+esc(planOf(o.k)[o.s.k])+'</b><span>'+esc(label(o.k))+'</span></div><span class="chev" style="color:var(--mute)">›</span></button>').join(''):'<p class="mute" style="margin:0;font-size:14px">없어요. 잘하고 있어요.</p>')+'</div>';
-  $('prog').innerHTML=h;
+  $('prog').innerHTML=h;foldify($('prog'),'prog');
 }
 
 /* statistics */
@@ -747,7 +747,7 @@ function renderStat(){
   h+='<div class="card"><h2>집중 세션 <span class="mute" style="font-size:13px;font-weight:500">참고 지표</span></h2><div class="gr"><div class="stat"><b>'+lens.length+'회</b><span>세션 수</span></div><div class="stat"><b>'+(lens.length?dur(lens.reduce((a,b)=>a+b,0)/lens.length):'–')+'</b><span>평균 길이</span></div><div class="stat"><b>'+(lens.length?dur(Math.max(...lens)):'–')+'</b><span>가장 긴 세션</span></div></div>'+
     '<div style="margin-top:14px;font-size:13px;font-weight:700">시간대별 공부량</div><div class="hrs">'+hr.map(v=>'<i style="height:'+(v/hm2*100)+'%"></i>').join('')+'</div><div class="clab"><span>0시</span><span>6시</span><span>12시</span><span>18시</span><span>24시</span></div>'+
     '<p class="src">시작부터 정지까지가 한 세션이에요. 세션 길이나 시간대는 사람마다 맞는 방식이 달라서, 연구에서 정답이 정해진 지표는 아니에요. 내 패턴을 확인하는 용도로 보세요.</p></div>';
-  $('stat').innerHTML=h;
+  $('stat').innerHTML=h;foldify($('stat'),'stat');
 }
 $('stseg').addEventListener('click',e=>{const b=e.target.closest('button');if(b){stmode=b.dataset.m;renderStat()}});
 $('stat').addEventListener('click',e=>{const n=e.target.closest('[data-snav]');if(n){stAnchor=clampK(n.dataset.snav);renderStat();return}const c=e.target.closest('[data-ssj]');if(c){ssj=c.dataset.ssj;renderStat()}});
@@ -884,6 +884,15 @@ $('aform').addEventListener('submit',e=>{e.preventDefault();if(!st.ready)return;
   const it={id:'t'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),title,type:aType||inferType(title),done:false,sessions:[]};if(est>0)it.est=est;
   c.subs=[...(c.subs||[]),it];st.days[k]=v;saveDay(k);$('asheet').classList.remove('on');cur=k;curSubj=aSub;go('detail')});
 
+/* fold cards into toggles */
+function foldify(root,ns){let first=true;
+  [...root.children].forEach(el=>{if(el.tagName==='DETAILS'||!el.classList.contains('card'))return;const h=el.querySelector(':scope>h2');if(!h)return;
+    const d=document.createElement('details');d.className=el.className+' fold';const sm=document.createElement('summary');sm.innerHTML=h.innerHTML;h.remove();
+    const w=document.createElement('div');while(el.firstChild)w.appendChild(el.firstChild);d.append(sm,w);
+    const key='dzf-'+ns+'-'+sm.textContent.replace(/\s+/g,'').slice(0,14);let v=null;try{v=localStorage.getItem(key)}catch(e){}
+    d.open=v===null?first:v==='1';first=false;
+    d.addEventListener('toggle',()=>{try{localStorage.setItem(key,d.open?'1':'0')}catch(e){}if(d.open&&ns==='mock')drawChart()});
+    el.replaceWith(d)})}
 /* focus timer */
 let fx={k:null,s:null,sub:null,mode:'timer',base:0,beeped:false,ac:null};
 try{fx.goal=+localStorage.getItem('dz-goal')||90}catch(e){fx.goal=90}
@@ -943,6 +952,7 @@ function showBanner(t){const b=$('banner');b.textContent=t;b.style.display=t?'bl
 /* events */
 document.querySelector('.tabbar').addEventListener('click',e=>{const b=e.target.closest('button');if(b)go(b.dataset.v)});
 ['fbfold','memofold'].forEach(id=>{const d=$(id);try{d.open=localStorage.getItem('dz-'+id)==='1'}catch(e){}d.addEventListener('toggle',()=>{try{localStorage.setItem('dz-'+id,d.open?'1':'0')}catch(e){}})});
+foldify($('scMock'),'mock');
 $('gotoday').addEventListener('click',()=>{cur=clampK(todayKey<START?START:todayKey);renderToday()});
 $('prev').addEventListener('click',()=>{if(cur>MIN){cur=addDays(cur,-1);resetArm=null;renderToday()}});
 $('next').addEventListener('click',()=>{if(cur<MAX){cur=addDays(cur,1);resetArm=null;renderToday()}});
