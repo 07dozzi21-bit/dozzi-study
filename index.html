@@ -532,7 +532,7 @@ function editMonth(mi){
 function planCard(k){
   const p=planOf(k),v=day(k),d=parse(k),note=noteOf(k);
   return '<div class="pc'+(d.getDay()===0?' sun':'')+(k===todayKey?' today':'')+'"><div class="ph"><div><b>'+short(k)+' '+WD[d.getDay()]+'</b> <span>'+(dayTotal(k)?dur(dayTotal(k)):'')+'</span></div><button class="ebtn" data-edit="'+k+'">계획 수정</button></div>'+
-  SUBJ.map(s=>{const c=v.checks?.[s.k];return '<div class="pl'+(c?.done?' done':'')+'" style="--c:'+s.c+';--b:'+s.b+'"><span class="tag">'+esc(s.n)+'</span><span class="t'+(p[s.k]?'':' no')+'">'+(p[s.k]?esc(p[s.k]):'—')+(c?.done?' ✓':'')+'</span></div>'}).join('')+(note?'<div class="pn">'+esc(note)+'</div>':'')+'</div>';
+  (SUBJ.some(s=>p[s.k]||v.checks?.[s.k])?'':'<div class="pl"><span class="t no">아직 계획이 없어요</span></div>')+SUBJ.filter(s=>p[s.k]||v.checks?.[s.k]).map(s=>{const c=v.checks?.[s.k];return '<div class="pl'+(c?.done?' done':'')+'" style="--c:'+s.c+';--b:'+s.b+'"><span class="tag">'+esc(s.n)+'</span><span class="t'+(p[s.k]?'':' no')+'">'+(p[s.k]?esc(p[s.k]):'—')+(c?.done?' ✓':'')+'</span></div>'}).join('')+(note?'<div class="pn">'+esc(note)+'</div>':'')+'</div>';
 }
 function renderSched(){
   document.querySelectorAll('#sseg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===smode));
