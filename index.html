@@ -109,6 +109,7 @@ h1,h2{margin:0}.mute{color:var(--mute)}.nowrap{white-space:nowrap}
 .facts{display:flex;gap:10px;width:100%;max-width:360px}.facts button{flex:1;min-height:54px;border-radius:16px;border:1px solid #333;background:#141414;color:#eee;font-size:17px;font-weight:700}.facts #fgo.run{background:#2a2a2a}
 .fnote{font-size:12px;color:#6f6f6f;text-align:center;margin:14px 0 0;max-width:360px}
 .clk[data-focus],.sc[data-focus]{cursor:pointer}
+.etxt{border:0;background:none;padding:0;font:inherit;color:inherit;text-align:left;cursor:pointer;line-height:inherit}.etxt .pen{font-size:.8em;color:var(--mute);margin-left:6px;font-weight:400}
 .login{position:fixed;inset:0;z-index:60;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:24px}.login[hidden]{display:none}
 .login form{width:100%;max-width:360px}.login .lmark{font-size:30px;font-weight:900;color:var(--priv);margin-bottom:6px}.login p{color:var(--mute);margin:0 0 18px;font-size:15px}
 .addrow{display:flex;gap:8px;margin-top:12px}
@@ -138,7 +139,7 @@ h1,h2{margin:0}.mute{color:var(--mute)}.nowrap{white-space:nowrap}
 .note{font-size:14px;background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-bottom:12px}
 </style>
 <section class="view on" id="v-today">
-  <div class="daynav"><button id="prev" aria-label="이전 날">‹ 이전</button><button id="gotoday" class="dtoday">오늘로</button><button id="next" aria-label="다음 날">다음 ›</button></div>
+  <div class="daynav"><button id="prev" aria-label="이전 날">‹ 이전</button><span style="display:flex;gap:6px"><button id="gotoday" class="dtoday">오늘로</button><button id="todayEdit" class="dtoday">✎ 계획 수정</button></span><button id="next" aria-label="다음 날">다음 ›</button></div>
   <div class="tsum"><div class="stat"><b id="dday">D-?</b><span id="ddsub">디데이 없음</span></div><div class="stat"><b id="tTotal">0분</b><span>이날 공부 시간</span></div><div class="stat"><b id="tDone">0 / 3</b><span>완료한 과목</span></div></div>
   <div id="dnote"></div>
   <div id="tasks"></div>
@@ -436,13 +437,13 @@ function renderD(){
 }
 function renderDetail(){
   const s=subjOf(curSubj),p=planOf(cur),v=day(cur),c=v.checks?.[s.k]||{},subs=c.subs||[],ownRun=!!c.running,dis=st.ready?'':' disabled',ownMs=own(c,Date.now());
-  $('detail').innerHTML='<div class="task'+(c.done?' done':'')+'" style="--c:'+s.c+';--b:'+s.b+'"><div class="top"><span class="tag">'+esc(s.n)+'</span><span class="mute" style="font-size:13px">'+esc(label(cur))+(s.time?' · '+esc(s.time):'')+'</span>'+(c.done?'<span class="st done">완료 '+(c.at?esc(hm(c.at)):'')+'</span>':isRun(c)?'<span class="st run">공부 중</span>':'')+'</div><div class="what">'+(p[s.k]?esc(p[s.k]):'<span class="mute">계획 없음</span>')+'</div>'+
+  $('detail').innerHTML='<div class="task'+(c.done?' done':'')+'" style="--c:'+s.c+';--b:'+s.b+'"><div class="top"><span class="tag">'+esc(s.n)+'</span><span class="mute" style="font-size:13px">'+esc(label(cur))+(s.time?' · '+esc(s.time):'')+'</span>'+(c.done?'<span class="st done">완료 '+(c.at?esc(hm(c.at)):'')+'</span>':isRun(c)?'<span class="st run">공부 중</span>':'')+'</div><div class="what"><button class="etxt" data-eplan="'+s.k+'" aria-label="계획 이름 수정">'+(p[s.k]?esc(p[s.k]):'<span class="mute">계획 없음</span>')+'<span class="pen">✎</span></button></div>'+
   '<div class="timer"><div class="clk" data-clk="'+s.k+'" data-focus="" role="button" tabindex="0" aria-label="타이머 화면 열기">'+clock(spent(c))+'<small>'+(s.plan?'계획 '+dur(s.plan*60000)+' · ':'')+'탭하면 타이머 ›</small></div><div class="tbtns">'+
   (ownRun?'<button class="tb" data-a="stop" data-s="'+s.k+'">정지</button>':'<button class="tb go" data-a="start" data-s="'+s.k+'"'+dis+'>'+(ownMs?'다시 시작':'시작')+'</button>')+
   '<button class="tb fin'+(c.done?' on':'')+'" data-a="done" data-s="'+s.k+'" aria-pressed="'+(c.done?'true':'false')+'"'+dis+'>'+(c.done?'✓ 완료':'완료')+'</button></div></div>'+
   '<div class="foot"><span>'+gradeBtn(c.score,s.k,'')+'</span>'+(ownMs&&!ownRun?'<button data-a="reset" data-s="'+s.k+'">'+(armed(cur+s.k+'reset')?'한 번 더 누르면 지우기':'시간 지우기')+'</button>':'')+'</div></div>'+
   '<div class="card" style="--c:'+s.c+';--b:'+s.b+'"><h2>세부 할 일 <span class="mute" style="font-size:13px;font-weight:500">'+subs.filter(x=>x.done).length+' / '+subs.length+'</span></h2>'+
-  (subs.length?'<ul class="subs">'+subs.map(x=>{const r=!!x.running,ms=own(x,Date.now());return '<li class="si'+(x.done?' done':'')+'"><button class="ck" data-a="done" data-s="'+s.k+'" data-sub="'+esc(x.id)+'" aria-label="'+esc(x.title)+' 완료" aria-pressed="'+(x.done?'true':'false')+'"'+dis+'>'+ARROW+'</button><div class="tx"><b>'+esc(x.title)+'</b><span><button class="typ '+(x.type||inferType(x.title))+'" data-typ="'+esc(x.id)+'" data-s="'+s.k+'">'+TYP[x.type||inferType(x.title)]+'</button>'+(x.est?'예상 '+x.est+'분 · ':'')+(r?'<span class="on">● 진행 중</span>':x.done&&x.at?'완료 '+esc(hm(x.at)):(x.sessions?.length?x.sessions.length+'회':''))+gradeBtn(x.score,s.k,x.id)+'</span></div><span class="sc" data-sclk="'+esc(x.id)+'" data-focus="'+esc(x.id)+'" role="button" tabindex="0" aria-label="타이머 화면 열기">'+clock(ms)+'</span>'+
+  (subs.length?'<ul class="subs">'+subs.map(x=>{const r=!!x.running,ms=own(x,Date.now());return '<li class="si'+(x.done?' done':'')+'"><button class="ck" data-a="done" data-s="'+s.k+'" data-sub="'+esc(x.id)+'" aria-label="'+esc(x.title)+' 완료" aria-pressed="'+(x.done?'true':'false')+'"'+dis+'>'+ARROW+'</button><div class="tx"><b><button class="etxt" data-etitle="'+esc(x.id)+'" aria-label="할 일 이름 수정">'+esc(x.title)+'<span class="pen">✎</span></button></b><span><button class="typ '+(x.type||inferType(x.title))+'" data-typ="'+esc(x.id)+'" data-s="'+s.k+'">'+TYP[x.type||inferType(x.title)]+'</button>'+(x.est?'예상 '+x.est+'분 · ':'')+(r?'<span class="on">● 진행 중</span>':x.done&&x.at?'완료 '+esc(hm(x.at)):(x.sessions?.length?x.sessions.length+'회':''))+gradeBtn(x.score,s.k,x.id)+'</span></div><span class="sc" data-sclk="'+esc(x.id)+'" data-focus="'+esc(x.id)+'" role="button" tabindex="0" aria-label="타이머 화면 열기">'+clock(ms)+'</span>'+
     (r?'<button class="tb" data-a="stop" data-s="'+s.k+'" data-sub="'+esc(x.id)+'">정지</button>':'<button class="tb go" data-a="start" data-s="'+s.k+'" data-sub="'+esc(x.id)+'"'+dis+'>시작</button>')+
     '<button class="x" data-a="del" data-s="'+s.k+'" data-sub="'+esc(x.id)+'">'+(armed(cur+s.k+x.id+'del')?'삭제?':'✕')+'</button></li>'}).join('')+'</ul>':'')+
   '<form id="addSub"><div class="addrow"><input id="subIn" maxlength="80" placeholder="세부 할 일 입력" aria-label="세부 할 일"'+dis+'><input id="subEst" class="est" inputmode="numeric" placeholder="예상 분" aria-label="예상 시간(분)" value="'+esc(addEst)+'"'+dis+'><button type="submit"'+dis+'>추가</button></div><div class="addopt">'+Object.keys(TYP).map(t=>'<button type="button" class="chip" data-atype="'+t+'" aria-pressed="'+(addType===t)+'">'+TYP[t]+'</button>').join('')+'</div></form></div>';
@@ -931,12 +932,17 @@ function showBanner(t){const b=$('banner');b.textContent=t;b.style.display=t?'bl
 
 /* events */
 document.querySelector('.tabbar').addEventListener('click',e=>{const b=e.target.closest('button');if(b)go(b.dataset.v)});
+$('todayEdit').addEventListener('click',()=>{if(st.ready)editDay(cur)});
 $('gotoday').addEventListener('click',()=>{cur=clampK(todayKey<START?START:todayKey);renderToday()});
 $('prev').addEventListener('click',()=>{if(cur>MIN){cur=addDays(cur,-1);resetArm=null;renderToday()}});
 $('next').addEventListener('click',()=>{if(cur<MAX){cur=addDays(cur,1);resetArm=null;renderToday()}});
 $('tasks').addEventListener('click',e=>{const b=e.target.closest('[data-open]');if(b){curSubj=b.dataset.open;go('detail')}});
 $('detail').addEventListener('click',e=>{const fo=e.target.closest('[data-focus]');if(fo){openFocus(curSubj,fo.dataset.focus||null);return}const at=e.target.closest('[data-atype]');if(at){addEst=$('subEst')?.value||'';const keep=$('subIn')?.value||'';addType=addType===at.dataset.atype?null:at.dataset.atype;renderDetail();$('subIn').value=keep;return}
   const ty=e.target.closest('[data-typ]');if(ty&&st.ready){const v=clone(day(cur));const c=v.checks?.[ty.dataset.s];const x=c?.subs?.find(y=>y.id===ty.dataset.typ);if(x){const ks=Object.keys(TYP),now=x.type||inferType(x.title);x.type=ks[(ks.indexOf(now)+1)%ks.length];st.days[cur]=v;saveDay(cur);renderDetail()}return}
+  const et=e.target.closest('[data-etitle]');if(et){if(!st.ready)return;const id=et.dataset.etitle,sk=curSubj,x=(day(cur).checks?.[sk]?.subs||[]).find(y=>y.id===id);if(!x)return;
+    openEdit({title:'할 일 이름 수정',fields:[{label:subjOf(sk).n+' 세부 할 일',value:x.title}],onSave:vals=>{const t=vals[0];if(!t)return;const v=clone(day(cur));const y=v.checks[sk].subs.find(z=>z.id===id);if(y){y.title=t;st.days[cur]=v;saveDay(cur)}}});return}
+  const ep=e.target.closest('[data-eplan]');if(ep){if(!st.ready)return;const sk=ep.dataset.eplan,k=cur;
+    openEdit({title:'할 일 이름 수정',sub:label(k)+' · '+subjOf(sk).n,fields:[{label:'할 일',value:planOf(k)[sk]}],onSave:vals=>{const v=clone(day(k));v.date=k;v.checks=v.checks||{};v.plan={...planOf(k),...(v.plan||{})};v.plan[sk]=vals[0];if(v.note==null)v.note=noteOf(k);st.days[k]=v;saveDay(k)}});return}
   const g=e.target.closest('[data-g]');if(g){if(st.ready)openGrade(g.dataset.g,g.dataset.gsub);return}const b=e.target.closest('[data-a]');if(b&&st.ready)act(b.dataset.a,b.dataset.s,b.dataset.sub||null)});
 $('detail').addEventListener('submit',e=>{e.preventDefault();const i=$('subIn');if(i)addSub(i.value)});
 $('back').addEventListener('click',()=>go('today'));
