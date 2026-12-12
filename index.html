@@ -111,6 +111,14 @@ h1,h2{margin:0}.mute{color:var(--mute)}.nowrap{white-space:nowrap}
 .clk[data-focus],.sc[data-focus]{cursor:pointer}
 .tmemo{margin:-4px 0 10px;font-size:13px;color:var(--mute);white-space:pre-wrap}.smemo{display:block;font-style:normal;font-size:12px;color:var(--mute);white-space:pre-wrap;margin:1px 0 2px}
 .etxt{display:inline;border:0;background:none;padding:0;font:inherit;color:inherit;text-align:left;cursor:pointer;line-height:inherit}.etxt .pen{font-size:.8em;color:var(--mute);margin-left:6px;font-weight:400}
+.sumc{padding:12px}.sumc .tsum{margin:0}.sumc .tsum .stat{background:none;padding:2px 8px;border-left:1px solid var(--line);border-radius:0}.sumc .tsum .stat:first-child{border-left:0}
+.snote{margin:10px 0 0;padding-top:10px;border-top:1px solid var(--line);font-size:14px;color:var(--mute)}
+.tlist{padding:14px 14px 4px}.tlist h2{margin-bottom:4px}
+.tlist .row{border:0;border-radius:0;border-bottom:1px solid var(--line);margin:0;padding:12px 0 12px 12px;background:none;position:relative}.tlist .row:last-child{border-bottom:0}
+.tlist .row::before{content:"";position:absolute;left:0;top:14px;bottom:14px;width:4px;border-radius:2px;background:var(--b)}.tlist .row{border-left:0}
+.fold{padding:0}.fold>summary{list-style:none;cursor:pointer;padding:14px 16px;font-size:17px;font-weight:700;display:flex;align-items:center;gap:6px}.fold>summary::-webkit-details-marker{display:none}
+.fold>summary::after{content:"";margin-left:auto;width:9px;height:9px;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:rotate(45deg);transition:transform .2s}.fold[open]>summary::after{transform:rotate(-135deg)}
+.fold>summary .mute{font-size:13px;font-weight:500}.fold>:not(summary){padding:0 16px 14px;display:block}.fold textarea{width:calc(100% - 32px);margin:0 16px 14px;padding:0}
 .login{position:fixed;inset:0;z-index:60;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:24px}.login[hidden]{display:none}
 .login form{width:100%;max-width:360px}.login .lmark{font-size:30px;font-weight:900;color:var(--priv);margin-bottom:6px}.login p{color:var(--mute);margin:0 0 18px;font-size:15px}
 .addrow{display:flex;gap:8px;margin-top:12px}
@@ -141,11 +149,10 @@ h1,h2{margin:0}.mute{color:var(--mute)}.nowrap{white-space:nowrap}
 </style>
 <section class="view on" id="v-today">
   <div class="daynav"><button id="prev" aria-label="이전 날">‹ 이전</button><button id="gotoday" class="dtoday">오늘로</button><button id="next" aria-label="다음 날">다음 ›</button></div>
-  <div class="tsum"><div class="stat"><b id="dday">D-?</b><span id="ddsub">디데이 없음</span></div><div class="stat"><b id="tTotal">0분</b><span>이날 공부 시간</span></div><div class="stat"><b id="tDone">0 / 3</b><span>완료한 과목</span></div></div>
-  <div id="dnote"></div>
-  <div id="tasks"></div>
-  <div class="card fbc" id="dayfb"></div>
-  <div class="card memo"><h2>메모</h2><textarea id="memo" aria-label="메모" placeholder="막힌 문제, 컨디션, 내일 할 일…"></textarea></div>
+  <div class="card sumc"><div class="tsum"><div class="stat"><b id="dday">D-?</b><span id="ddsub">디데이 없음</span></div><div class="stat"><b id="tTotal">0분</b><span>이날 공부 시간</span></div><div class="stat"><b id="tDone">0 / 3</b><span>완료한 과목</span></div></div><div id="dnote"></div></div>
+  <div class="card tlist"><h2>할 일 <span class="mute" id="tcount" style="font-size:13px;font-weight:500"></span></h2><div id="tasks"></div></div>
+  <details class="card fold" id="fbfold"><summary>일일 피드백</summary><div class="fbc" id="dayfb"></div></details>
+  <details class="card fold memo" id="memofold"><summary>메모 <span class="mute" id="memohint"></span></summary><textarea id="memo" aria-label="메모" placeholder="막힌 문제, 컨디션, 내일 할 일…"></textarea></details>
 </section>
 <section class="view" id="v-detail"><button class="back" id="back">‹ 오늘로</button><div id="detail"></div></section>
 
@@ -424,11 +431,12 @@ function renderToday(){
   $('hdate').textContent=label(cur);$('htitle').textContent=cur===todayKey?'오늘':cur<todayKey?'지난 날':'다가오는 날';
   $('prev').disabled=cur<=MIN;$('next').disabled=cur>=MAX;$('gotoday').disabled=cur===clampK(todayKey);
   $('dayfb').innerHTML=fbCard('day');
-  $('dnote').innerHTML=note?'<div class="note">'+esc(note)+'</div>':'';
+  $('dnote').innerHTML=note?'<p class="snote">'+esc(note)+'</p>':'';
   const shown=SUBJ.filter(s=>p[s.k]||v.checks?.[s.k]);
-  $('tasks').innerHTML=shown.length?shown.map(s=>rowHTML(s,p,v)).join(''):'<div class="card"><p class="mute" style="margin:0;font-size:14px">이날 계획이 없어요. 일정 탭에서 계획을 세우거나 오른쪽 아래 + 버튼으로 할 일을 추가하세요.</p></div>';
+  $('tasks').innerHTML=shown.length?shown.map(s=>rowHTML(s,p,v)).join(''):'<p class="mute" style="margin:0;font-size:14px">이날 계획이 없어요. 일정 탭에서 계획을 세우거나 오른쪽 아래 + 버튼으로 할 일을 추가하세요.</p>';
+  $('tcount').textContent=shown.length?shown.filter(s=>v.checks?.[s.k]?.done).length+' / '+shown.length+' 완료':'';
   renderD();tick();
-  const ta=$('memo');if(document.activeElement!==ta)ta.value=v.memo||'';ta.disabled=!st.ready;
+  const ta=$('memo');if(document.activeElement!==ta)ta.value=v.memo||'';ta.disabled=!st.ready;$('memohint').textContent=v.memo?'· 작성됨':'';
 }
 const ddays=()=>{const l=[...(st.settings.ddays||[])];if(st.settings.sunung&&!l.length)l.push({id:'sunung',name:'수능',date:st.settings.sunung});return l.sort((a,b)=>a.date<b.date?-1:1)};
 const dLabel=d=>{const n=Math.round((parse(d)-parse(todayKey))/864e5);return n>0?'D-'+n:n===0?'D-DAY':'D+'+(-n)};
@@ -807,11 +815,11 @@ function dayAuto(k){
   return (good.length?'잘한 점\n- '+good.join('\n- ')+'\n':'')+(bad.length?'문제점\n- '+bad.join('\n- ')+'\n':'')+(fix.length?'고칠 것\n- '+fix.join('\n- '):'');
 }
 function fbCard(kind){
-  if(typeof STANDALONE!=='undefined'&&STANDALONE){if(kind!=='day')return '';return '<h2>일일 피드백</h2><p class="fbtext">'+esc(dayAuto(cur))+'</p><div class="fbmeta">기록을 바탕으로 자동으로 점검한 내용이에요</div>'}
+  if(typeof STANDALONE!=='undefined'&&STANDALONE){if(kind!=='day')return '';return '<p class="fbtext">'+esc(dayAuto(cur))+'</p><div class="fbmeta">기록을 바탕으로 자동으로 점검한 내용이에요</div>'}
   const isDay=kind==='day',fb=isDay?day(cur).fb:(st.settings.wfb&&st.settings.wfb.key===weekOf(todayKey<START?START:todayKey)[0]?st.settings.wfb:null);
   const has=isDay?(dayTotal(cur)>0||SUBJ.some(s=>day(cur).checks?.[s.k]?.done)):true;
   const busy=fbBusy===kind;
-  return '<h2>'+(isDay?'일일 피드백':'이번 주 학습 피드백')+'<button class="ebtn" data-fb="'+kind+'"'+(!st.ready||busy||!has?' disabled':'')+'>'+(busy?'분석 중…':fb?'다시 받기':'피드백 받기')+'</button></h2><p class="fbtext" id="'+kind+'fbtext">'+(fb?esc(fb.text):(has?'버튼을 누르면 Claude가 '+(isDay?'이날':'이번 주')+' 기록을 보고 문제점과 고칠 점을 알려줘요.':'이날 공부 기록(시간이나 완료)이 생기면 받을 수 있어요.'))+'</p>'+(fb&&!busy?'<div class="fbmeta">'+esc(short(keyOf(new Date(fb.at))))+' '+esc(hm(fb.at))+'에 받은 피드백 · 기록에 있는 내용만 바탕으로 해요</div>':'');
+  return (isDay?'<div style="display:flex;justify-content:flex-end;margin-bottom:6px">':'<h2>이번 주 학습 피드백')+'<button class="ebtn" data-fb="'+kind+'"'+(!st.ready||busy||!has?' disabled':'')+'>'+(busy?'분석 중…':fb?'다시 받기':'피드백 받기')+'</button>'+(isDay?'</div>':'</h2>')+'<p class="fbtext" id="'+kind+'fbtext">'+(fb?esc(fb.text):(has?'버튼을 누르면 Claude가 '+(isDay?'이날':'이번 주')+' 기록을 보고 문제점과 고칠 점을 알려줘요.':'이날 공부 기록(시간이나 완료)이 생기면 받을 수 있어요.'))+'</p>'+(fb&&!busy?'<div class="fbmeta">'+esc(short(keyOf(new Date(fb.at))))+' '+esc(hm(fb.at))+'에 받은 피드백 · 기록에 있는 내용만 바탕으로 해요</div>':'');
 }
 function renderFbCards(){if(view==='today'&&$('dayfb'))$('dayfb').innerHTML=fbCard('day');if(view==='my'&&$('weekfb'))$('weekfb').innerHTML=fbCard('week')}
 
@@ -934,6 +942,7 @@ function showBanner(t){const b=$('banner');b.textContent=t;b.style.display=t?'bl
 
 /* events */
 document.querySelector('.tabbar').addEventListener('click',e=>{const b=e.target.closest('button');if(b)go(b.dataset.v)});
+['fbfold','memofold'].forEach(id=>{const d=$(id);try{d.open=localStorage.getItem('dz-'+id)==='1'}catch(e){}d.addEventListener('toggle',()=>{try{localStorage.setItem('dz-'+id,d.open?'1':'0')}catch(e){}})});
 $('gotoday').addEventListener('click',()=>{cur=clampK(todayKey<START?START:todayKey);renderToday()});
 $('prev').addEventListener('click',()=>{if(cur>MIN){cur=addDays(cur,-1);resetArm=null;renderToday()}});
 $('next').addEventListener('click',()=>{if(cur<MAX){cur=addDays(cur,1);resetArm=null;renderToday()}});
