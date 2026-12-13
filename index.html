@@ -106,7 +106,10 @@ h1,h2{margin:0}.mute{color:var(--mute)}.nowrap{white-space:nowrap}
 .focus .fttl{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;margin:6px 0 12px;text-align:center}.focus .fttl b{font-size:16px;font-weight:500;color:#e6e6e6}
 .focus .tag{color:#111}
 .fmode{display:flex;background:#161616;border-radius:12px;padding:4px;gap:4px}.fmode button{min-height:36px;padding:0 18px;border:0;border-radius:9px;background:none;color:#8a8a8a;font-weight:700;font-size:14px}.fmode button[aria-pressed=true]{background:#2c2c2c;color:#fff}
-#fdial{width:min(78vw,340px);height:auto;margin:14px 0 4px}
+#fdial{width:min(88vw,50dvh,460px);height:auto;margin:16px 0 6px;flex:none}
+.focus{min-height:100lvh;bottom:auto;justify-content:flex-start}.focus .fttl{margin-top:auto}.focus .fnote{margin-bottom:auto}.focus .ftop{flex:none}
+html.focusing,html.focusing body{background:#000}html.focusing .tabbar,html.focusing .fab{display:none}
+.fmode button[aria-pressed=true]{background:#00462A!important;color:#fff!important}.fpre button[aria-pressed=true]{background:#00462A!important;border-color:#00462A!important;color:#fff!important}.facts #fgo{background:#00462A;border-color:#00462A;color:#fff}.facts #fgo.run{background:#0d2a1d;border-color:#1f4a35}
 .fbig{font-size:clamp(44px,13vw,64px);font-weight:900;font-variant-numeric:tabular-nums;color:#f2f2f2;line-height:1.1}.fbig.over{color:#ff8787}
 .fsub{font-size:14px;color:#8a8a8a;margin:4px 0 12px;text-align:center}
 .fpre{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-bottom:14px}.fpre button,.fpre input{min-height:36px;border:1px solid #333;border-radius:99px;background:none;color:#bdbdbd;font-size:14px;padding:0 12px}.fpre button[aria-pressed=true]{background:#2c2c2c;color:#fff;border-color:#2c2c2c}.fpre input{width:84px;text-align:center;border-radius:99px;font-size:16px}
@@ -957,10 +960,10 @@ const mmss=ms=>{const neg=ms<0;ms=Math.abs(ms);const s=Math.floor(ms/1000),h=Mat
 function dialSVG(frac,col,goal){
   const c=150,r=118,f=Math.max(0,Math.min(1,frac)),a=f*2*Math.PI,x=c+r*Math.sin(a),y=c-r*Math.cos(a);
   let g='<circle cx="150" cy="150" r="136" fill="#0d0d0d" stroke="#222" stroke-width="2"/>';
-  if(f>=.9999)g+='<circle cx="150" cy="150" r="'+r+'" fill="'+col+'" opacity=".9"/>';
-  else if(f>0)g+='<path d="M150 150 L150 '+(c-r)+' A'+r+' '+r+' 0 '+(f>.5?1:0)+' 1 '+x.toFixed(2)+' '+y.toFixed(2)+' Z" fill="'+col+'" opacity=".9"/>';
+  if(f>=.9999)g+='<circle cx="150" cy="150" r="'+r+'" fill="'+col+'"/>';
+  else if(f>0)g+='<path d="M150 150 L150 '+(c-r)+' A'+r+' '+r+' 0 '+(f>.5?1:0)+' 1 '+x.toFixed(2)+' '+y.toFixed(2)+' Z" fill="'+col+'"/>';
   const step=goal<=60?5:goal<=120?5:10,lab=goal<=60?10:goal<=120?15:30;
-  for(let m=0;m<goal;m+=step){const t=m/goal*2*Math.PI,big=m%lab===0,r1=big?124:130,r2=138;g+='<line x1="'+(c+r1*Math.sin(t)).toFixed(1)+'" y1="'+(c-r1*Math.cos(t)).toFixed(1)+'" x2="'+(c+r2*Math.sin(t)).toFixed(1)+'" y2="'+(c-r2*Math.cos(t)).toFixed(1)+'" stroke="#555" stroke-width="'+(big?2.5:1.2)+'"/>';if(big){const rl=104;g+='<text x="'+(c+rl*Math.sin(t)).toFixed(1)+'" y="'+(c-rl*Math.cos(t)+4).toFixed(1)+'" text-anchor="middle" font-size="12" fill="#777">'+m+'</text>'}}
+  for(let m=0;m<goal;m+=step){const t=m/goal*2*Math.PI,big=m%lab===0,r1=big?124:130,r2=138;g+='<line x1="'+(c+r1*Math.sin(t)).toFixed(1)+'" y1="'+(c-r1*Math.cos(t)).toFixed(1)+'" x2="'+(c+r2*Math.sin(t)).toFixed(1)+'" y2="'+(c-r2*Math.cos(t)).toFixed(1)+'" stroke="#555" stroke-width="'+(big?2.5:1.2)+'"/>';if(big){const rl=104;g+='<text x="'+(c+rl*Math.sin(t)).toFixed(1)+'" y="'+(c-rl*Math.cos(t)+4).toFixed(1)+'" text-anchor="middle" font-size="12" fill="rgba(255,255,255,.5)">'+m+'</text>'}}
   return g+'<circle cx="150" cy="150" r="6" fill="#333"/>';
 }
 function renderFocus(){
@@ -975,10 +978,10 @@ function beep(){try{const ac=fx.ac;if(!ac)return;[0,.45,.9].forEach(d=>{const o=
 function tickFocus(){
   if(view!=='focus')return;
   const t=fTarget(),now=Date.now(),tot=own(t,now),s=subjOf(fx.s),G=fx.goal*60000,run=!!t?.running;
-  if(fx.mode==='timer'){const el=tot-fx.base,rem=G-el;$('fdial').innerHTML=dialSVG(rem/G,s.b,fx.goal);$('fbig').textContent=mmss(rem);$('fbig').classList.toggle('over',rem<0);
+  if(fx.mode==='timer'){const el=tot-fx.base,rem=G-el;$('fdial').innerHTML=dialSVG(rem/G,'#00462A',fx.goal);$('fbig').textContent=mmss(rem);$('fbig').classList.toggle('over',rem<0);
     $('fsub').textContent=(rem<0?'목표 시간을 넘겼어요 · ':'')+'타이머 '+mmss(G).replace('+','')+' · 이 할 일 누적 '+clock(tot);
     if(rem<=0&&run&&!fx.beeped){fx.beeped=true;beep();try{navigator.vibrate&&navigator.vibrate([300,150,300])}catch(e){}}}
-  else{$('fdial').innerHTML=dialSVG((tot%G)/G,s.b,fx.goal);$('fbig').textContent=clock(tot);$('fbig').classList.remove('over');$('fsub').textContent='이 할 일 누적 시간 · 다이얼 한 바퀴 = '+fx.goal+'분'}
+  else{$('fdial').innerHTML=dialSVG((tot%G)/G,'#00462A',fx.goal);$('fbig').textContent=clock(tot);$('fbig').classList.remove('over');$('fsub').textContent='이 할 일 누적 시간 · 다이얼 한 바퀴 = '+fx.goal+'분'}
 }
 $('fclose').addEventListener('click',()=>go('detail'));
 $('fdim').addEventListener('click',()=>{const on=!$('focus').classList.contains('dim');$('focus').classList.toggle('dim',on);$('fdim').setAttribute('aria-pressed',on)});
@@ -991,7 +994,7 @@ $('fdone').addEventListener('click',()=>{if(!st.ready)return;cur=fx.k;act('done'
 /* nav */
 function render(){({today:renderToday,sched:renderSched,score:renderScore,detail:renderDetail,prog:renderProg,stat:renderStat,my:renderMy,focus:renderFocus})[view]()}
 const TITLES={today:'오늘',sched:'일정',score:'성적 분석',prog:'진도',stat:'통계',my:'MY',focus:'타이머'};
-function go(v){view=v;resetArm=null;const tab=v==='detail'?'today':v;document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));document.querySelectorAll('.tabbar button').forEach(b=>b.dataset.v===tab?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));$('htitle').textContent=v==='detail'?subjOf(curSubj).n:TITLES[v];$('hdate').textContent=v==='detail'?label(cur):'';$('focus').hidden=v!=='focus';$('fab').hidden=!['today','detail','sched'].includes(v);render();scrollTo(0,0)}
+function go(v){view=v;resetArm=null;const tab=v==='detail'?'today':v;document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));document.querySelectorAll('.tabbar button').forEach(b=>b.dataset.v===tab?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));$('htitle').textContent=v==='detail'?subjOf(curSubj).n:TITLES[v];$('hdate').textContent=v==='detail'?label(cur):'';$('focus').hidden=v!=='focus';document.documentElement.classList.toggle('focusing',v==='focus');$('fab').hidden=!['today','detail','sched'].includes(v);render();scrollTo(0,0)}
 
 /* storage */
 const LS='dozzi-study-cache-v1';
