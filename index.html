@@ -15,7 +15,10 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#f3f4f0,#101311);--card:light-dark(#fff,#1a1f1b);--ink:light-dark(#17221b,#eef1ec);--mute:light-dark(#5b6557,#a3ab9f);--line:light-dark(#e1e4dc,#2b322c);--bar:light-dark(#d7dcd2,#3a423b);--deep:light-dark(#5f635f,#a3a8a3);--onbtn:light-dark(#fff,#111);--priv:light-dark(#00462A,#7bc59a);--soft:light-dark(#f6f7f3,#222823);--bad:light-dark(#b3261e,#f2b8b5);--ok:light-dark(#2f6b2a,#9fd49a);
---math:light-dark(#2b4bbf,#91a7ff);--mathb:#91a7ff;--kor:light-dark(#7a5c00,#f5cf3a);--korb:#ffe066;--sci:light-dark(#4a7a0a,#c0eb75);--scib:#c0eb75;--eng:light-dark(#6741d9,#d0bfff);--engb:#d0bfff;--soc:light-dark(#1b2f5e,#a5b8e6);--socb:#9fb3d9;--his:light-dark(#495057,#ced4da);--hisb:#ced4da}
+--math:light-dark(#2b4bbf,#91a7ff);--mathb:#91a7ff;--kor:light-dark(#7a5c00,#f5cf3a);--korb:#ffe066;--sci:light-dark(#4a7a0a,#c0eb75);--scib:#c0eb75;--eng:light-dark(#6741d9,#d0bfff);--engb:#d0bfff;--soc:light-dark(#1b2f5e,#a5b8e6);--socb:#9fb3d9;--his:light-dark(#495057,#ced4da);--hisb:#ced4da;--monob:light-dark(#c3c9bf,#59625a)}
+.mono{--math:var(--ink);--mathb:var(--monob);--kor:var(--ink);--korb:var(--monob);--sci:var(--ink);--scib:var(--monob);--eng:var(--ink);--engb:var(--monob);--soc:var(--ink);--socb:var(--monob);--his:var(--ink);--hisb:var(--monob)}
+.mono .sset input[type=color]{visibility:hidden}
+.colsw{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px;font-size:15px}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip;padding:env(safe-area-inset-top) env(safe-area-inset-right) calc(84px + env(safe-area-inset-bottom)) env(safe-area-inset-left)}
@@ -273,7 +276,7 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{padding:8px 6px;t
 <section class="view" id="v-my">
     <div class="card"><h2>자동 점검 <span class="mute" style="font-size:13px;font-weight:500">최근 7일</span></h2><div id="checks"></div></div>
   <div class="card"><h2>디데이</h2><div id="ddlist"></div><form class="addrow" id="ddform"><input id="ddname" maxlength="20" placeholder="이름 (예: 수능)" aria-label="디데이 이름"><input type="date" id="dddate" aria-label="날짜" style="flex:0 0 150px"><button type="submit">추가</button></form><p class="mute">가장 가까운 디데이가 오늘 탭에 보여요.</p></div>
-  <div class="card"><h2>설정</h2><p class="mute" style="margin:0 0 10px;font-size:14px">공부 과목을 추가·삭제하고 색을 고를 수 있어요. 하루 계획(분)은 진도·통계의 계획 대비 계산에 쓰여요. 과목을 지워도 그동안의 기록은 지워지지 않아요.</p><div id="subjset"></div><button class="btn" id="saveSet" style="margin:6px 0 0">설정 저장</button><p class="err" id="seterr"></p></div>
+  <div class="card"><h2>설정</h2><p class="mute" style="margin:0 0 10px;font-size:14px">공부 과목을 추가·삭제하고 색을 고를 수 있어요. 하루 계획(분)은 진도·통계의 계획 대비 계산에 쓰여요. 과목을 지워도 그동안의 기록은 지워지지 않아요.</p><div class="colsw"><span>과목별 색 쓰기</span><button class="chip" id="colTog" aria-pressed="false">끔</button></div><div id="subjset"></div><button class="btn" id="saveSet" style="margin:6px 0 0">설정 저장</button><p class="err" id="seterr"></p></div>
   <div class="card"><h2>데이터 관리</h2><div id="datainfo"></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="ebtn" id="copyData">백업용 데이터 복사</button><button class="ebtn" id="logout">로그아웃</button></div><p class="mute" id="copymsg" style="font-size:13px;margin:8px 0 0"></p></div>
 </section>
 <section class="view" id="v-stat">
@@ -375,7 +378,8 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{padding:8px 6px;t
 const STANDALONE=true;
 const DEF_SUBJ=[{k:'math',n:'수학',col:'#91a7ff',plan:180,time:'09:00–12:00'},{k:'sci',n:'통합과학',col:'#c0eb75',plan:90,time:'12:30–14:00'},{k:'kor',n:'국어',col:'#ffe066',plan:60,time:'14:00–15:00'},{k:'eng',n:'영어',col:'#d0bfff',plan:0,time:''},{k:'soc',n:'통합사회',col:'#9fb3d9',plan:0,time:''}];
 const OLDC={"#4c6ef5": "#91a7ff", "#94d82d": "#c0eb75", "#f2c200": "#ffe066", "#b197fc": "#d0bfff", "#2c4a8a": "#9fb3d9", "#ff8787": "#ffc9c9", "#ffa94d": "#ffd8a8", "#63e6be": "#96f2d7", "#74c0fc": "#a5d8ff", "#f783ac": "#fcc2d7", "#a9e34b": "#d8f5a2", "#868e96": "#ced4da", "#7048e8": "#d0bfff", "#2f9e44": "#b2f2bb", "#e8590c": "#ffd8a8", "#1c7ed6": "#a5d8ff"};
-const mkS=o=>{const col=OLDC[(o.col||'').toLowerCase()]||o.col;return {...o,col,c:'color-mix(in srgb,'+col+' 40%,var(--ink))',b:col}};
+let COLOR_ON=false;const MONO_B='var(--monob)';document.documentElement.classList.add('mono');
+const mkS=o=>{const col=OLDC[(o.col||'').toLowerCase()]||o.col;return COLOR_ON?{...o,col,c:'color-mix(in srgb,'+col+' 40%,var(--ink))',b:col}:{...o,col,c:'var(--ink)',b:MONO_B}};
 let SUBJ=DEF_SUBJ.map(mkS);
 const subjOf=k=>SUBJ.find(x=>x.k===k)||mkS({k,n:k==='math'?'수학':k==='sci'?'통합과학':k==='kor'?'국어':k,col:'#ced4da',plan:0,time:''});
 const EX=[{k:'kor',n:'국어',c:'var(--kor)',b:'var(--korb)',rel:true},{k:'math',n:'수학',c:'var(--math)',b:'var(--mathb)',rel:true},{k:'eng',n:'영어',c:'var(--eng)',b:'var(--engb)',rel:false},{k:'his',n:'한국사',c:'var(--his)',b:'var(--hisb)',rel:false},{k:'soc',n:'통합사회',c:'var(--soc)',b:'var(--socb)',rel:true},{k:'sci',n:'통합과학',c:'var(--sci)',b:'var(--scib)',rel:true}];
@@ -797,6 +801,7 @@ $('stat').addEventListener('click',e=>{const n=e.target.closest('[data-snav]');i
 function applySettings(){
   let list=st.settings.subjects;
   if(!Array.isArray(list)||!list.length){list=DEF_SUBJ.map(d=>{const o=st.settings.subj?.[d.k];return {...d,plan:o?.plan>0?o.plan:d.plan,time:o?.time||d.time}})}
+  COLOR_ON=st.settings.colors===true;document.documentElement.classList.toggle('mono',!COLOR_ON);
   SUBJ=list.map(mkS);
   EX.forEach(e=>{const x=SUBJ.find(y=>y.k===e.k);if(x){e.c=x.c;e.b=x.b}});
 }
@@ -883,7 +888,7 @@ function renderMy(){
   renderFbCards();renderD();
   $('checks').innerHTML=autoChecks().map(c=>'<div class="ck2'+(c.w?' warn':'')+'"><i></i><span>'+esc(c.t)+'</span></div>').join('');
   if(!setDirty)setDraft=SUBJ.map(({k,n,col,plan,time})=>({k,n,col,plan,time}));
-  renderSubjSet();
+  renderSubjSet();$('colTog').setAttribute('aria-pressed',COLOR_ON);$('colTog').textContent=COLOR_ON?'켬':'끔';
   const dk=Object.keys(st.days),nSub=dk.reduce((a,k)=>a+SUBJ.reduce((b,s)=>b+(day(k).checks?.[s.k]?.subs?.length||0),0),0),tot=dk.reduce((a,k)=>a+dayTotal(k),0);
   $('datainfo').innerHTML='<div class="gr"><div class="stat"><b>'+dur(tot)+'</b><span>누적 공부 시간</span></div><div class="stat"><b>'+nSub+'개</b><span>세부 할 일</span></div><div class="stat"><b>'+Object.keys(st.scores).length+'개</b><span>시험 기록</span></div></div><p class="mute" style="font-size:13px;margin:8px 0 0">'+(st.mode==='sb'?'서버에 저장되고 있어요. 다른 기기에서 로그인해도 같은 기록이 보여요.':'지금은 서버에 연결되지 않았어요.')+'</p>';
 }
@@ -903,6 +908,7 @@ $('saveSet').addEventListener('click',()=>{if(!st.ready)return;$('seterr').style
   if(list.some(s=>!s.n)){$('seterr').textContent='과목 이름을 입력해 주세요.';return}
   if(new Set(list.map(s=>s.n)).size!==list.length){$('seterr').textContent='같은 이름의 과목이 있어요.';return}
   st.settings={...st.settings,kind:'settings',subjects:list};delete st.settings.subj;save('settings',clone(st.settings));setDirty=false;applySettings();renderMy();$('seterr').textContent='저장했어요.';$('seterr').style.color='var(--ok)'});
+$('colTog').addEventListener('click',()=>{if(!st.ready)return;st.settings={...st.settings,kind:'settings',colors:!COLOR_ON};save('settings',clone(st.settings));applySettings();render()});
 $('copyData').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(JSON.stringify({days:st.days,scores:st.scores,settings:st.settings,year:st.year,weeks:st.weeks}));$('copymsg').textContent='복사했어요. 메모 앱 등에 붙여넣어 보관하세요.'}catch(e){$('copymsg').textContent='이 화면에서는 복사가 막혀 있어요.'}});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-fb]');if(b)runFeedback(b.dataset.fb)});
 
