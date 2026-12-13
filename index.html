@@ -65,12 +65,12 @@ h1,h2{margin:0}.mute{color:var(--mute)}.nowrap{white-space:nowrap}
 .task{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:12px;border-left:6px solid var(--b)}
 .task .top{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .subs{list-style:none;margin:0;padding:0}
-.si{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}.si:last-child{border:0}
-.si .ck{flex:none;width:30px;height:30px;border-radius:50%;border:2px solid var(--b);background:var(--card);display:grid;place-items:center;padding:0}
+.si{display:flex;align-items:flex-start;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}.si:last-child{border:0}
+.si .ck{flex:none;width:26px;height:26px;margin-top:1px;border-radius:50%;border:2px solid var(--b);background:var(--card);display:grid;place-items:center;padding:0}
 .si .ck svg{width:16px;height:16px;stroke:var(--c);stroke-width:3;fill:none;opacity:0}
 .si.done .ck{background:color-mix(in srgb,var(--b) 57%,var(--card))}.si.done .ck svg{opacity:1}
-.si .tx{flex:1}.si .tx b{display:block;font-size:15px;font-weight:500;line-height:1.4}.si.done .tx b{text-decoration:line-through;color:var(--mute)}
-.si .tx span{font-size:12px;color:var(--mute)}.si .tx span .on{color:var(--c);font-weight:700}
+.si .tx{flex:1;min-width:0}.si .tx b{display:block;font-size:15px;font-weight:500;line-height:1.4}.si.done .tx b{text-decoration:line-through;color:var(--mute)}
+.si .tx>span{font-size:12px;color:var(--mute)}.si .tx>span .on{color:var(--c);font-weight:700}
 .si .sc{font-variant-numeric:tabular-nums;font-weight:700;font-size:15px;flex:none}
 .si .tb{min-height:40px;padding:0 12px;font-size:14px}
 .si .x{flex:none;border:0;background:none;color:var(--mute);font-size:13px;padding:6px 2px;white-space:nowrap}
@@ -137,7 +137,10 @@ h1,h2{margin:0}.mute{color:var(--mute)}.nowrap{white-space:nowrap}
 .tb,.ebtn,.chip,.seg button,.btn,.acts button,.addrow button,.daynav button,.nav2 button,.gbtn,.typ,.fpre button,.facts button,.fmode button,.fx,.ddi .x,.si .x,.sset .x,.back,.fab,.ck,.task .foot button,.fbc h2 .ebtn{display:inline-flex;align-items:center;justify-content:center;text-align:center;white-space:nowrap;line-height:1.2;vertical-align:middle}
 .tabbar button{text-align:center;white-space:nowrap;line-height:1.2}
 .timer .tbtns{flex:none}.timer .clk{min-width:0;flex:1}
-.si .tx span{display:flex;flex-wrap:wrap;align-items:center;gap:4px}.addrow input.est{flex:0 0 78px;text-align:center;padding:0 6px}
+.si .tx>span{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px}.si .tx>span i{font-style:normal;white-space:nowrap}.si .tx>span i.dot{opacity:.6}.si .tx>span .typ,.si .tx>span .gbtn{margin:0}
+.si .tx b .etxt .pen{white-space:nowrap}
+.si .sright{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:6px}.si .sb{display:flex;align-items:center;gap:2px}
+.si .sb .tb{min-height:32px;height:32px;padding:0 14px;font-size:14px;border-radius:10px}.addrow input.est{flex:0 0 78px;text-align:center;padding:0 6px}
 .addrow input{flex:1;height:46px;border:1px solid var(--line);border-radius:12px;background:var(--soft);padding:0 12px;font-size:16px}
 .addrow button{min-height:46px;padding:0 16px;border:0;border-radius:12px;background:var(--deep);color:var(--onbtn);font-weight:700;white-space:nowrap}
 .tag{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;white-space:nowrap;background:color-mix(in srgb,var(--b) 47%,transparent);color:var(--c)}
@@ -466,9 +469,9 @@ function renderDetail(){
   '<button class="tb fin'+(c.done?' on':'')+'" data-a="done" data-s="'+s.k+'" aria-pressed="'+(c.done?'true':'false')+'"'+dis+'>'+(c.done?'✓ 완료':'완료')+'</button></div></div>'+
   '<div class="foot"><span>'+gradeBtn(c.score,s.k,'')+'</span>'+(ownMs&&!ownRun?'<button data-a="reset" data-s="'+s.k+'">'+(armed(cur+s.k+'reset')?'한 번 더 누르면 지우기':'시간 지우기')+'</button>':'')+'</div></div>'+
   '<div class="card" style="--c:'+s.c+';--b:'+s.b+'"><h2>세부 할 일 <span class="mute" style="font-size:13px;font-weight:500">'+subs.filter(x=>x.done).length+' / '+subs.length+'</span></h2>'+
-  (subs.length?'<ul class="subs">'+subs.map(x=>{const r=!!x.running,ms=own(x,Date.now());return '<li class="si'+(x.done?' done':'')+'"><button class="ck" data-a="done" data-s="'+s.k+'" data-sub="'+esc(x.id)+'" aria-label="'+esc(x.title)+' 완료" aria-pressed="'+(x.done?'true':'false')+'"'+dis+'>'+ARROW+'</button><div class="tx"><b><button class="etxt" data-etitle="'+esc(x.id)+'" aria-label="할 일 이름 수정">'+esc(x.title)+'<span class="pen">✎</span></button></b>'+(x.memo?'<em class="smemo">'+esc(x.memo)+'</em>':'')+'<span><button class="typ '+(x.type||inferType(x.title))+'" data-typ="'+esc(x.id)+'" data-s="'+s.k+'">'+TYP[x.type||inferType(x.title)]+'</button>'+(x.est?'예상 '+x.est+'분 · ':'')+(r?'<span class="on">● 진행 중</span>':x.done&&x.at?'완료 '+esc(hm(x.at)):(x.sessions?.length?x.sessions.length+'회':''))+gradeBtn(x.score,s.k,x.id)+'</span></div><span class="sc" data-sclk="'+esc(x.id)+'" data-focus="'+esc(x.id)+'" role="button" tabindex="0" aria-label="타이머 화면 열기">'+clock(ms)+'</span>'+
+  (subs.length?'<ul class="subs">'+subs.map(x=>{const r=!!x.running,ms=own(x,Date.now());return '<li class="si'+(x.done?' done':'')+'"><button class="ck" data-a="done" data-s="'+s.k+'" data-sub="'+esc(x.id)+'" aria-label="'+esc(x.title)+' 완료" aria-pressed="'+(x.done?'true':'false')+'"'+dis+'>'+ARROW+'</button><div class="tx"><b><button class="etxt" data-etitle="'+esc(x.id)+'" aria-label="할 일 이름 수정">'+esc(x.title)+'<span class="pen">✎</span></button></b>'+(x.memo?'<em class="smemo">'+esc(x.memo)+'</em>':'')+'<span><button class="typ '+(x.type||inferType(x.title))+'" data-typ="'+esc(x.id)+'" data-s="'+s.k+'">'+TYP[x.type||inferType(x.title)]+'</button>'+[x.est?'예상 '+x.est+'분':'',r?'<span class="on">● 진행 중</span>':x.done&&x.at?'완료 '+esc(hm(x.at)):(x.sessions?.length?x.sessions.length+'회':'')].filter(Boolean).map(t=>'<i>'+t+'</i>').join('<i class="dot">·</i>')+gradeBtn(x.score,s.k,x.id)+'</span></div><div class="sright"><span class="sc" data-sclk="'+esc(x.id)+'" data-focus="'+esc(x.id)+'" role="button" tabindex="0" aria-label="타이머 화면 열기">'+clock(ms)+'</span><div class="sb">'+
     (r?'<button class="tb" data-a="stop" data-s="'+s.k+'" data-sub="'+esc(x.id)+'">정지</button>':'<button class="tb go" data-a="start" data-s="'+s.k+'" data-sub="'+esc(x.id)+'"'+dis+'>시작</button>')+
-    '<button class="x" data-a="del" data-s="'+s.k+'" data-sub="'+esc(x.id)+'">'+(armed(cur+s.k+x.id+'del')?'삭제?':'✕')+'</button></li>'}).join('')+'</ul>':'')+
+    '<button class="x" data-a="del" data-s="'+s.k+'" data-sub="'+esc(x.id)+'">'+(armed(cur+s.k+x.id+'del')?'삭제?':'✕')+'</button></div></div></li>'}).join('')+'</ul>':'')+
   '<form id="addSub"><div class="addrow"><input id="subIn" maxlength="80" placeholder="세부 할 일 입력" aria-label="세부 할 일"'+dis+'><input id="subEst" class="est" inputmode="numeric" placeholder="예상 분" aria-label="예상 시간(분)" value="'+esc(addEst)+'"'+dis+'><button type="submit"'+dis+'>추가</button></div><div class="addopt">'+Object.keys(TYP).map(t=>'<button type="button" class="chip" data-atype="'+t+'" aria-pressed="'+(addType===t)+'">'+TYP[t]+'</button>').join('')+'</div></form></div>';
 }
 function tick(){
