@@ -25,6 +25,7 @@
 .tyrow{display:flex;gap:8px;align-items:stretch}.tyrow .sel{flex:1}.tyrow .ebtn{flex:none;min-height:44px;padding:0 14px}
 .tyed{margin-top:8px;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--soft)}.tylist{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
 .tyi{display:inline-flex;align-items:center;gap:2px;border:1px solid var(--line);border-radius:99px;padding:0 4px 0 12px;min-height:34px;font-size:14px;background:var(--card)}.tyi button{border:0;background:none;color:var(--mute);min-width:30px;min-height:30px;padding:0;font-size:13px}
+.sr .srx{border:0;background:none;color:var(--mute);min-width:30px;min-height:28px;padding:0;font-size:13px;margin-left:2px}.sr .nm span{display:inline-flex;align-items:center}.fadd{margin:4px 0 2px}.fadd .ebtn{min-height:44px;padding:0 14px}
 .colsw{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px;font-size:15px}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -690,10 +691,17 @@ function openForm(id){
   $('fdate').value=r?.date||todayKey;$('fname').value=r?.name||'';$('fmemo').value=r?.memo||'';$('ferr').textContent='';
   $('fdel').style.display=r?'':'none';$('fdel').textContent='삭제';
   $('ftypeEd').hidden=true;$('ftypeEdit').setAttribute('aria-expanded','false');$('ftypeEdit').textContent='편집';fillTypes();
-  $('fsubj').innerHTML=EX.map(e=>{const v=r?.subj?.[e.k]||{};const f=(m,lab,ph)=>'<div><input inputmode="numeric" data-e="'+e.k+'" data-m="'+m+'" value="'+esc(v[m]??'')+'" aria-label="'+e.n+' '+lab+'" placeholder="'+ph+'"><small>'+lab+'</small></div>';
-    return '<div class="sr" style="--c:'+e.c+';--b:'+e.b+'"><div class="nm">'+e.n+(e.rel?'':'<span>절대평가</span>')+'</div><div class="g'+(e.rel?'':' two')+'">'+f('raw','원점수','')+(e.rel?f('std','표준점수','')+f('pct','백분위',''):'')+f('grade','등급','1–9')+'</div></div>'}).join('');
+  fDraft=clone(r?.subj||{});fSel=EX.filter(e=>fDraft[e.k]&&Object.keys(fDraft[e.k]).length).map(e=>e.k);renderFSubj();
   $('sheet').classList.add('on');
 }
+let fDraft={},fSel=[];
+function grabF(){document.querySelectorAll('#fsubj input[data-e]').forEach(i=>{(fDraft[i.dataset.e]=fDraft[i.dataset.e]||{})[i.dataset.m]=i.value})}
+function renderFSubj(){const left=EX.filter(e=>!fSel.includes(e.k));
+  $('fsubj').innerHTML=fSel.map(k=>{const e=EX.find(x=>x.k===k);if(!e)return '';const v=fDraft[k]||{};const f=(m,lab,ph)=>'<div><input inputmode="numeric" data-e="'+e.k+'" data-m="'+m+'" value="'+esc(v[m]??'')+'" aria-label="'+e.n+' '+lab+'" placeholder="'+ph+'"><small>'+lab+'</small></div>';
+    return '<div class="sr" style="--c:'+e.c+';--b:'+e.b+'"><div class="nm">'+e.n+'<span>'+(e.rel?'':'절대평가 ')+'<button type="button" class="srx" data-frm="'+e.k+'" aria-label="'+e.n+' 빼기">✕</button></span></div><div class="g'+(e.rel?'':' two')+'">'+f('raw','원점수','')+(e.rel?f('std','표준점수','')+f('pct','백분위',''):'')+f('grade','등급','1–9')+'</div></div>'}).join('')+
+    (left.length?'<div class="tyrow fadd"><label class="sel"><select id="fpick" aria-label="추가할 과목">'+left.map(e=>'<option value="'+e.k+'">'+esc(e.n)+'</option>').join('')+'</select></label><button type="button" class="ebtn" id="faddS">+ 과목 추가</button></div>':'')+(fSel.length?'':'<p class="mute" style="font-size:13px;margin:6px 2px 0">과목을 고르고 + 과목 추가를 눌러 점수를 넣어요. 여러 과목을 차례로 추가할 수 있어요.</p>')}
+$('fsubj').addEventListener('click',e=>{if(e.target.closest('#faddS')){grabF();const k=$('fpick').value;if(k&&!fSel.includes(k))fSel.push(k);renderFSubj();const ins=$('fsubj').querySelectorAll('[data-e="'+k+'"]');if(ins[0])ins[0].focus();return}
+  const x=e.target.closest('[data-frm]');if(x){grabF();const k=x.dataset.frm;fSel=fSel.filter(y=>y!==k);delete fDraft[k];renderFSubj()}});
 function closeForm(){$('sheet').classList.remove('on');editId=null}
 function fillTypes(){const l=[...TYPES];if(ftype&&!l.includes(ftype))l.push(ftype);if(!l.includes(ftype))ftype=l[0]||'';$('ftypeSel').innerHTML=l.map(t=>'<option'+(t===ftype?' selected':'')+'>'+esc(t)+'</option>').join('');
   $('ftypeEd').innerHTML='<div class="tylist">'+TYPES.map((t,i)=>'<span class="tyi">'+esc(t)+'<button type="button" data-tydel="'+i+'" aria-label="'+esc(t)+' 삭제">✕</button></span>').join('')+'</div><div class="addrow"><input id="tyNew" maxlength="12" placeholder="새 구분 (예: 교육청, 더프)"><button type="button" id="tyAdd">추가</button></div><p class="err" id="tyErr" style="margin:6px 0 0"></p>'}
