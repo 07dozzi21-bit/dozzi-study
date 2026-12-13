@@ -22,6 +22,9 @@
 .selw{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 12px}.selw.one{grid-template-columns:minmax(0,1fr)}
 .sel{display:flex;flex-direction:column;gap:4px;min-width:0}.sel>span{font-size:12px;color:var(--mute);padding-left:2px}
 .sel select{appearance:none;-webkit-appearance:none;width:100%;min-height:44px;border:1px solid var(--line);border-radius:12px;background:var(--soft) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M8 9l4-4 4 4M8 15l4 4 4-4'/%3E%3C/svg%3E") no-repeat right 10px center/16px;color:var(--ink);font:inherit;font-size:15px;font-weight:600;padding:0 32px 0 12px;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+.tyrow{display:flex;gap:8px;align-items:stretch}.tyrow .sel{flex:1}.tyrow .ebtn{flex:none;min-height:44px;padding:0 14px}
+.tyed{margin-top:8px;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--soft)}.tylist{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.tyi{display:inline-flex;align-items:center;gap:2px;border:1px solid var(--line);border-radius:99px;padding:0 4px 0 12px;min-height:34px;font-size:14px;background:var(--card)}.tyi button{border:0;background:none;color:var(--mute);min-width:30px;min-height:30px;padding:0;font-size:13px}
 .colsw{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px;font-size:15px}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -312,7 +315,7 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{padding:8px 6px;t
 </style>
 <div class="sheet" id="sheet"><form id="sform" novalidate>
   <h2 id="stitle">시험 기록</h2>
-  <div class="fld"><label>구분</label><div class="seg" id="ftype" style="margin:0"><button type="button" data-t="학평">학평</button><button type="button" data-t="모평">모평</button><button type="button" data-t="수능">수능</button><button type="button" data-t="사설">사설</button></div></div>
+  <div class="fld"><label for="ftypeSel">구분</label><div class="tyrow"><label class="sel"><select id="ftypeSel"></select></label><button type="button" class="ebtn" id="ftypeEdit" aria-expanded="false">편집</button></div><div class="tyed" id="ftypeEd" hidden></div></div>
   <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:8px">
     <div class="fld"><label for="fdate">날짜</label><input type="date" id="fdate" required></div>
     <div class="fld"><label for="fname">시험 이름</label><input id="fname" placeholder="예: 6월 모평, 사설 3회"></div>
@@ -390,7 +393,7 @@ const mkS=o=>{const col=OLDC[(o.col||'').toLowerCase()]||o.col;return COLOR_ON?{
 let SUBJ=DEF_SUBJ.map(mkS);
 const subjOf=k=>SUBJ.find(x=>x.k===k)||mkS({k,n:k==='math'?'수학':k==='sci'?'통합과학':k==='kor'?'국어':k,col:'#ced4da',plan:0,time:''});
 const EX=[{k:'kor',n:'국어',c:'var(--kor)',b:'var(--korb)',rel:true},{k:'math',n:'수학',c:'var(--math)',b:'var(--mathb)',rel:true},{k:'eng',n:'영어',c:'var(--eng)',b:'var(--engb)',rel:false},{k:'his',n:'한국사',c:'var(--his)',b:'var(--hisb)',rel:false},{k:'soc',n:'통합사회',c:'var(--soc)',b:'var(--socb)',rel:true},{k:'sci',n:'통합과학',c:'var(--sci)',b:'var(--scib)',rel:true}];
-const TYPES=['학평','모평','수능','사설'];
+const DEF_TYPES=['학평','모평','수능','사설'];let TYPES=[...DEF_TYPES];
 const METRICS=[{k:'grade',n:'등급'},{k:'std',n:'표준점수'},{k:'pct',n:'백분위'},{k:'raw',n:'원점수'}];
 const START='2026-12-14',MIN='2026-12-01',MAX='2027-11-30';
 const M=[];
@@ -654,7 +657,7 @@ function renderScore(){
   if(scm==='task'){renderTaskScores();return}
   const ex=EX.find(e=>e.k===cS);
   if(!ex.rel&&(cM==='std'||cM==='pct'))cM='grade';
-  $('cSel').innerHTML=selHTML('과목','cS',EX.map(e=>[e.k,e.n]),cS)+selHTML('점수','cM',METRICS.filter(m=>ex.rel||m.k==='grade'||m.k==='raw').map(m=>[m.k,m.n]),cM)+selHTML('시험','cT',['전체',...TYPES].map(t=>[t,t]),cT);
+  $('cSel').innerHTML=selHTML('과목','cS',EX.map(e=>[e.k,e.n]),cS)+selHTML('점수','cM',METRICS.filter(m=>ex.rel||m.k==='grade'||m.k==='raw').map(m=>[m.k,m.n]),cM)+selHTML('시험','cT',['전체',...new Set([...TYPES,...recList().map(r=>r.type).filter(Boolean)])].map(t=>[t,t]),cT);
   drawChart();
   const all=recList();
   if(!all.length)$('stable').innerHTML='<p class="mute" style="margin:0;font-size:14px">아직 기록이 없어요. 시험을 보고 나면 위 버튼으로 추가하세요.</p>';
@@ -682,17 +685,25 @@ const chartRO=new ResizeObserver(()=>{if(view==='score'&&scm==='mock')drawChart(
 
 /* mock form */
 function openForm(id){
-  editId=id||null;delArm=false;const r=id?st.scores[id]:null;ftype=r?.type||'모평';
+  editId=id||null;delArm=false;const r=id?st.scores[id]:null;ftype=r?.type||(TYPES.includes('모평')?'모평':TYPES[0]);
   $('stitle').textContent=r?'시험 기록 수정':'시험 기록 추가';
   $('fdate').value=r?.date||todayKey;$('fname').value=r?.name||'';$('fmemo').value=r?.memo||'';$('ferr').textContent='';
   $('fdel').style.display=r?'':'none';$('fdel').textContent='삭제';
-  document.querySelectorAll('#ftype button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===ftype));
+  $('ftypeEd').hidden=true;$('ftypeEdit').setAttribute('aria-expanded','false');$('ftypeEdit').textContent='편집';fillTypes();
   $('fsubj').innerHTML=EX.map(e=>{const v=r?.subj?.[e.k]||{};const f=(m,lab,ph)=>'<div><input inputmode="numeric" data-e="'+e.k+'" data-m="'+m+'" value="'+esc(v[m]??'')+'" aria-label="'+e.n+' '+lab+'" placeholder="'+ph+'"><small>'+lab+'</small></div>';
     return '<div class="sr" style="--c:'+e.c+';--b:'+e.b+'"><div class="nm">'+e.n+(e.rel?'':'<span>절대평가</span>')+'</div><div class="g'+(e.rel?'':' two')+'">'+f('raw','원점수','')+(e.rel?f('std','표준점수','')+f('pct','백분위',''):'')+f('grade','등급','1–9')+'</div></div>'}).join('');
   $('sheet').classList.add('on');
 }
 function closeForm(){$('sheet').classList.remove('on');editId=null}
-$('ftype').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;ftype=b.dataset.t;document.querySelectorAll('#ftype button').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+function fillTypes(){const l=[...TYPES];if(ftype&&!l.includes(ftype))l.push(ftype);if(!l.includes(ftype))ftype=l[0]||'';$('ftypeSel').innerHTML=l.map(t=>'<option'+(t===ftype?' selected':'')+'>'+esc(t)+'</option>').join('');
+  $('ftypeEd').innerHTML='<div class="tylist">'+TYPES.map((t,i)=>'<span class="tyi">'+esc(t)+'<button type="button" data-tydel="'+i+'" aria-label="'+esc(t)+' 삭제">✕</button></span>').join('')+'</div><div class="addrow"><input id="tyNew" maxlength="12" placeholder="새 구분 (예: 교육청, 더프)"><button type="button" id="tyAdd">추가</button></div><p class="err" id="tyErr" style="margin:6px 0 0"></p>'}
+function saveTypes(l){TYPES=l;if(!l.includes(ftype)&&!(editId&&st.scores[editId]?.type===ftype))ftype=l[0];st.settings={...st.settings,kind:'settings',examTypes:[...l]};save('settings',clone(st.settings));fillTypes()}
+$('ftypeSel').addEventListener('change',e=>{ftype=e.target.value});
+$('ftypeEdit').addEventListener('click',()=>{const ed=$('ftypeEd');ed.hidden=!ed.hidden;$('ftypeEdit').setAttribute('aria-expanded',String(!ed.hidden));$('ftypeEdit').textContent=ed.hidden?'편집':'닫기'});
+$('ftypeEd').addEventListener('click',e=>{if(!st.ready)return;const d=e.target.closest('[data-tydel]');
+  if(d){if(TYPES.length<=1){$('tyErr').textContent='구분이 하나는 있어야 해요.';return}const l=TYPES.filter((_,i)=>i!==+d.dataset.tydel);saveTypes(l);return}
+  if(e.target.closest('#tyAdd')){const v=$('tyNew').value.trim();if(!v){$('tyErr').textContent='이름을 입력해 주세요.';return}if(TYPES.includes(v)){$('tyErr').textContent='이미 있는 구분이에요.';return}saveTypes([...TYPES,v]);ftype=v;fillTypes()}});
+$('ftypeEd').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='tyNew'){e.preventDefault();$('tyAdd').click()}});
 $('fcancel').addEventListener('click',closeForm);
 $('sheet').addEventListener('click',e=>{if(e.target===$('sheet'))closeForm()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeForm();closeEdit();$('gsheet').classList.remove('on')}});
@@ -808,6 +819,7 @@ $('stat').addEventListener('click',e=>{const n=e.target.closest('[data-snav]');i
 function applySettings(){
   let list=st.settings.subjects;
   if(!Array.isArray(list)||!list.length){list=DEF_SUBJ.map(d=>{const o=st.settings.subj?.[d.k];return {...d,plan:o?.plan>0?o.plan:d.plan,time:o?.time||d.time}})}
+  TYPES=Array.isArray(st.settings.examTypes)&&st.settings.examTypes.length?[...st.settings.examTypes]:[...DEF_TYPES];
   COLOR_ON=st.settings.colors===true;document.documentElement.classList.toggle('mono',!COLOR_ON);
   SUBJ=list.map(mkS);
   EX.forEach(e=>{const x=SUBJ.find(y=>y.k===e.k);if(x){e.c=x.c;e.b=x.b}});
