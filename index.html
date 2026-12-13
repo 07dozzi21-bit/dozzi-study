@@ -18,6 +18,7 @@
 --math:light-dark(#2b4bbf,#91a7ff);--mathb:#91a7ff;--kor:light-dark(#7a5c00,#f5cf3a);--korb:#ffe066;--sci:light-dark(#4a7a0a,#c0eb75);--scib:#c0eb75;--eng:light-dark(#6741d9,#d0bfff);--engb:#d0bfff;--soc:light-dark(#1b2f5e,#a5b8e6);--socb:#9fb3d9;--his:light-dark(#495057,#ced4da);--hisb:#ced4da;--monob:light-dark(#c3c9bf,#59625a)}
 .mono{--math:var(--ink);--mathb:var(--monob);--kor:var(--ink);--korb:var(--monob);--sci:var(--ink);--scib:var(--monob);--eng:var(--ink);--engb:var(--monob);--soc:var(--ink);--socb:var(--monob);--his:var(--ink);--hisb:var(--monob)}
 .mono .sset input[type=color]{visibility:hidden}
+.mtyp{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}.mtyp .chip{min-height:32px;padding:0 12px;font-size:13px}
 .colsw{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px;font-size:15px}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -468,6 +469,7 @@ function renderD(){
 function renderDetail(){
   const s=subjOf(curSubj),p=planOf(cur),v=day(cur),c=v.checks?.[s.k]||{},subs=c.subs||[],ownRun=!!c.running,dis=st.ready?'':' disabled',ownMs=own(c,Date.now());
   $('detail').innerHTML='<div class="task'+(c.done?' done':'')+'" style="--c:'+s.c+';--b:'+s.b+'"><div class="top"><span class="tag">'+esc(s.n)+'</span><span class="mute" style="font-size:13px">'+esc(label(cur))+(s.time?' · '+esc(s.time):'')+'</span>'+(c.done?'<span class="st done">완료 '+(c.at?esc(hm(c.at)):'')+'</span>':isRun(c)?'<span class="st run">공부 중</span>':'')+'</div><div class="what"><button class="etxt" data-eplan="'+s.k+'" aria-label="계획 이름 수정">'+(p[s.k]?esc(p[s.k]):'<span class="mute">계획 없음</span>')+'<span class="pen">✎</span></button></div>'+(c.memo?'<p class="tmemo">'+esc(c.memo)+'</p>':'')+
+  '<div class="mtyp">'+Object.keys(TYP).map(t=>'<button type="button" class="chip" data-mtyp="'+t+'" data-s="'+s.k+'" aria-pressed="'+((c.type||inferType(p[s.k]))===t)+'"'+dis+'>'+TYP[t]+'</button>').join('')+'</div>'+
   '<div class="timer"><div class="clk" data-clk="'+s.k+'" data-focus="" role="button" tabindex="0" aria-label="타이머 화면 열기">'+clock(spent(c))+'<small>'+(planMinOf(cur,s)?'계획 '+dur(planMinOf(cur,s)*60000)+' · ':'')+'탭하면 타이머 ›</small></div><div class="tbtns">'+
   (ownRun?'<button class="tb" data-a="stop" data-s="'+s.k+'">정지</button>':'<button class="tb go" data-a="start" data-s="'+s.k+'"'+dis+'>'+(ownMs?'다시 시작':'시작')+'</button>')+
   '<button class="tb fin'+(c.done?' on':'')+'" data-a="done" data-s="'+s.k+'" aria-pressed="'+(c.done?'true':'false')+'"'+dis+'>'+(c.done?'✓ 완료':'완료')+'</button></div></div>'+
@@ -747,7 +749,7 @@ function collect(keys,subs,now){
   const units=[],sess=[];let planMin=0;
   keys.forEach(k=>{const v=day(k),p=planOf(k);subs.forEach(s=>{if(planned(k,s.k))planMin+=planMinOf(k,s);const c=v.checks?.[s.k];if(!c)return;
     const push=(o,type,title,isSub)=>{const ms=own(o,now);units.push({k,s,type,title,ms,est:o.est,score:o.score,done:!!o.done,isSub});(o.sessions||[]).forEach(x=>sess.push({a:new Date(x.start).getTime(),b:new Date(x.end).getTime()}));if(o.running)sess.push({a:new Date(o.running).getTime(),b:now})};
-    push(c,inferType(p[s.k]),p[s.k],false);(c.subs||[]).forEach(x=>push(x,x.type||inferType(x.title),x.title,true))})});
+    push(c,c.type||inferType(p[s.k]),p[s.k],false);(c.subs||[]).forEach(x=>push(x,x.type||inferType(x.title),x.title,true))})});
   return {units,sess,planMin};
 }
 const pctOf=(a,b)=>b?Math.round(a/b*100):null;
@@ -812,7 +814,7 @@ async function getSample(){if(samp===undefined){try{samp=window.claude?await win
 const minS=ms=>Math.round(ms/60000)+'분';
 function dayLines(k){
   const v=day(k),p=planOf(k),L=[label(k)];
-  SUBJ.forEach(s=>{const c=v.checks?.[s.k];if(!p[s.k]&&!c)return;let line='- '+s.n+' | 계획: '+(p[s.k]||'없음')+' | 계획 시간 '+planMinOf(k,s)+'분 | 실제 '+minS(spent(c))+' | '+(c?.done?'완료':'미완료');if(c?.score)line+=' | 성적 '+c.score.c+'/'+c.score.t;L.push(line);
+  SUBJ.forEach(s=>{const c=v.checks?.[s.k];if(!p[s.k]&&!c)return;let line='- '+s.n+' | 계획: '+(p[s.k]||'없음')+' ['+TYP[c?.type||inferType(p[s.k])]+']'+' | 계획 시간 '+planMinOf(k,s)+'분 | 실제 '+minS(spent(c))+' | '+(c?.done?'완료':'미완료');if(c?.score)line+=' | 성적 '+c.score.c+'/'+c.score.t;L.push(line);
     (c?.subs||[]).forEach(x=>{let t='   · 세부: '+x.title+' ['+TYP[x.type||inferType(x.title)]+'] 실제 '+minS(own(x,Date.now()))+(x.est?' / 예상 '+x.est+'분':'')+(x.done?' 완료':' 미완료');if(x.score)t+=' 성적 '+x.score.c+'/'+x.score.t;L.push(t)})});
   if(v.memo)L.push('- 메모: '+v.memo.slice(0,300));
   return L.join('\n');
@@ -915,7 +917,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-fb]');if(b
 /* add sheet */
 let aSub='math',aType=null,aMode=null;
 function syncAdd(){const k=$('adate').value,has=k&&planOf(k)[aSub];aMode='main';
-  $('aestl').textContent=aMode==='main'?'계획 시간(분)':'예상 시간(분)';$('atype').parentElement.style.display=aMode==='main'?'none':'';
+  $('aestl').textContent=aMode==='main'?'계획 시간(분)':'예상 시간(분)';
   $('ahint').textContent=aMode==='main'?(has?'이날 '+subjOf(aSub).n+' 제목 "'+planOf(k)[aSub]+'"을 이 이름으로 바꿔요.':'이날 '+subjOf(aSub).n+'의 할 일 제목이 돼요. 세부 할 일은 할 일을 눌러 들어가서 추가해요.'):(has?'"'+planOf(k)[aSub]+'" 아래 세부 할 일로 들어가요.':'제목 없이 세부 할 일만 추가돼요.')}
 function openAdd(){
   if(!st.ready)return;aSub=view==='detail'?curSubj:aSub;aType=null;
@@ -933,7 +935,7 @@ $('asheet').addEventListener('click',e=>{if(e.target===$('asheet'))$('asheet').c
 $('aform').addEventListener('submit',e=>{e.preventDefault();if(!st.ready)return;const title=$('atitle').value.trim(),k=$('adate').value;
   if(!title){$('aerr').textContent='할 일을 입력해 주세요.';return}if(!k||k<MIN||k>MAX){$('aerr').textContent=MIN+'부터 '+MAX+' 사이 날짜를 골라 주세요.';return}
   const est=parseInt($('aest').value,10),v=clone(day(k));v.date=k;v.checks=v.checks||{};const c=v.checks[aSub]=v.checks[aSub]||{};
-  if(aMode==='main'){v.plan={...planOf(k),...(v.plan||{})};v.plan[aSub]=title;if(v.note==null)v.note=noteOf(k);if(est>=0&&$('aest').value!==''){v.planMin={...(v.planMin||{})};v.planMin[aSub]=Math.min(est,900)}st.days[k]=v;saveDay(k);$('asheet').classList.remove('on');cur=k;curSubj=aSub;go('detail');return}
+  if(aMode==='main'){v.plan={...planOf(k),...(v.plan||{})};v.plan[aSub]=title;if(aType)c.type=aType;if(v.note==null)v.note=noteOf(k);if(est>=0&&$('aest').value!==''){v.planMin={...(v.planMin||{})};v.planMin[aSub]=Math.min(est,900)}st.days[k]=v;saveDay(k);$('asheet').classList.remove('on');cur=k;curSubj=aSub;go('detail');return}
   const it={id:'t'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),title,type:aType||inferType(title),done:false,sessions:[]};if(est>0)it.est=est;
   c.subs=[...(c.subs||[]),it];st.days[k]=v;saveDay(k);$('asheet').classList.remove('on');cur=k;curSubj=aSub;go('detail')});
 
@@ -1011,6 +1013,7 @@ $('prev').addEventListener('click',()=>{if(cur>MIN){cur=addDays(cur,-1);resetArm
 $('next').addEventListener('click',()=>{if(cur<MAX){cur=addDays(cur,1);resetArm=null;renderToday()}});
 $('tasks').addEventListener('click',e=>{const k=e.target.closest('[data-rsub]');if(k){act('done',k.dataset.s,k.dataset.rsub);return}const b=e.target.closest('[data-open]');if(b){curSubj=b.dataset.open;go('detail')}});
 $('detail').addEventListener('click',e=>{const fo=e.target.closest('[data-focus]');if(fo){openFocus(curSubj,fo.dataset.focus||null);return}const at=e.target.closest('[data-atype]');if(at){addEst=$('subEst')?.value||'';const keep=$('subIn')?.value||'';addType=addType===at.dataset.atype?null:at.dataset.atype;renderDetail();$('subIn').value=keep;return}
+  const mt=e.target.closest('[data-mtyp]');if(mt&&st.ready){const v=clone(day(cur));v.date=cur;v.checks=v.checks||{};const c=v.checks[mt.dataset.s]=v.checks[mt.dataset.s]||{};c.type=mt.dataset.mtyp;st.days[cur]=v;saveDay(cur);render();return}
   const ty=e.target.closest('[data-typ]');if(ty&&st.ready){const v=clone(day(cur));const c=v.checks?.[ty.dataset.s];const x=c?.subs?.find(y=>y.id===ty.dataset.typ);if(x){const ks=Object.keys(TYP),now=x.type||inferType(x.title);x.type=ks[(ks.indexOf(now)+1)%ks.length];st.days[cur]=v;saveDay(cur);renderDetail()}return}
   const et=e.target.closest('[data-etitle]');if(et){if(!st.ready)return;const id=et.dataset.etitle,sk=curSubj,x=(day(cur).checks?.[sk]?.subs||[]).find(y=>y.id===id);if(!x)return;
     openEdit({title:'세부 할 일 수정',sub:label(cur)+' · '+subjOf(sk).n,fields:[{label:'할 일 이름',value:x.title,line:true},{label:'예상 시간(분)',value:x.est||'',num:true,ph:'비워 두면 없음'},{label:'메모',value:x.memo||'',ph:'참고할 내용, 범위, 막힌 부분'}],
