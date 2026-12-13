@@ -115,6 +115,14 @@ h1,h2{margin:0}.mute{color:var(--mute)}.nowrap{white-space:nowrap}
 .snote{margin:10px 0 0;padding-top:10px;border-top:1px solid var(--line);font-size:14px;color:var(--mute)}
 .tlist{padding:14px 14px 4px}.tlist h2{margin-bottom:4px}
 .tlist .row{border:0;border-radius:0;border-bottom:1px solid var(--line);margin:0;padding:12px 0 12px 12px;background:none;position:relative}.tlist .row:last-child{border-bottom:0}
+.tlist .trow{border-bottom:1px solid var(--line)}.tlist .trow:last-child{border-bottom:0}.tlist .trow .row{border-bottom:0}
+.rsubs{list-style:none;margin:-4px 0 0;padding:0 0 10px 12px}
+.rsubs li{display:flex;align-items:flex-start;gap:10px;padding:5px 0}
+.rsubs .ck{flex:none;width:22px;height:22px;border-radius:50%;border:2px solid var(--b);background:var(--card);display:grid;place-items:center;padding:0;margin-top:1px}
+.rsubs .ck svg{width:12px;height:12px;stroke:var(--c);stroke-width:3;fill:none;opacity:0}
+.rsubs .done .ck{background:color-mix(in srgb,var(--b) 57%,var(--card))}.rsubs .done .ck svg{opacity:1}
+.rsubs .rt{flex:1;text-align:left;background:none;border:0;padding:2px 0;font-size:15px;line-height:1.4;color:var(--ink);white-space:normal}
+.rsubs .rt span{font-size:12px;color:var(--mute)}.rsubs .done .rt{color:var(--mute);text-decoration:line-through}
 .tlist .row::before{content:"";position:absolute;left:0;top:14px;bottom:14px;width:4px;border-radius:2px;background:var(--b)}.tlist .row{border-left:0}
 .fold{padding:0}.fold>summary{list-style:none;cursor:pointer;padding:14px 16px;font-size:17px;font-weight:700;display:flex;align-items:center;gap:6px}.fold>summary::-webkit-details-marker{display:none}
 .fold>summary::after{content:"";margin-left:auto;width:9px;height:9px;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:rotate(45deg);transition:transform .2s}.fold[open]>summary::after{transform:rotate(-135deg)}
@@ -329,8 +337,8 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{padding:8px 6px;t
   <h2>할 일 추가</h2>
   <div class="fld"><label>과목</label><div class="chips" id="asub" style="margin:0"></div></div>
   <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px"><div class="fld"><label for="adate">날짜</label><input type="date" id="adate"></div><div class="fld"><label for="aest" id="aestl">예상 시간(분)</label><input id="aest" inputmode="numeric" placeholder="선택"></div></div>
-  <div class="fld"><label>어디에 넣을까요</label><div class="seg" id="amode" style="margin:0"><button type="button" data-am="main">과목 할 일(제목)</button><button type="button" data-am="sub">세부 할 일</button></div><p class="mute" id="ahint" style="font-size:13px;margin:6px 2px 0"></p></div>
-  <div class="fld"><label for="atitle">할 일</label><input id="atitle" maxlength="80" placeholder="할 일 입력"></div>
+  
+  <div class="fld"><label for="atitle">할 일</label><input id="atitle" maxlength="80" placeholder="할 일 입력"><p class="mute" id="ahint" style="font-size:13px;margin:6px 2px 0"></p></div>
   <div class="fld"><label>종류</label><div class="chips" id="atype" style="margin:0"></div></div>
   <div class="err" id="aerr"></div>
   <div class="acts"><button type="button" id="acancel">취소</button><button type="submit" class="pri">추가</button></div>
@@ -429,7 +437,7 @@ const monLabel=k=>{const d=parse(k);return d.getFullYear()+'년 '+(d.getMonth()+
 function rowHTML(s,p,v){
   const c=v.checks?.[s.k]||{},subs=c.subs||[],dn=subs.filter(x=>x.done).length,run=isRun(c),t=p[s.k];
   const meta=[c.score?'<span class="on">'+pct(c.score)+'%</span>':'',run?'<span class="on">● 공부 중</span>':'',c.done?'<span class="ok">✓ 완료 '+(c.at?esc(hm(c.at)):'')+'</span>':'',subs.length?'세부 '+dn+'/'+subs.length:''].filter(Boolean).join(' · ');
-  return '<button class="row'+(c.done?' done':'')+'" data-open="'+s.k+'" style="--c:'+s.c+';--b:'+s.b+'"><div class="rl"><div class="top"><span class="tag">'+esc(s.n)+'</span><span class="mute" style="font-size:13px">'+s.time+'</span></div><div class="what"'+(t?'':' style="color:var(--mute);font-weight:500"')+'>'+(t?esc(t):'계획 없음')+'</div>'+(meta?'<div class="meta">'+meta+'</div>':'')+'</div><div class="rr"><b data-clk="'+s.k+'">'+clock(spent(c))+'</b><span>'+(planMinOf(cur,s)?'계획 '+dur(planMinOf(cur,s)*60000):'')+'</span></div><span class="chev">›</span></button>';
+  return '<div class="trow" style="--c:'+s.c+';--b:'+s.b+'"><button class="row'+(c.done?' done':'')+'" data-open="'+s.k+'" style="--c:'+s.c+';--b:'+s.b+'"><div class="rl"><div class="top"><span class="tag">'+esc(s.n)+'</span><span class="mute" style="font-size:13px">'+s.time+'</span></div><div class="what"'+(t?'':' style="color:var(--mute);font-weight:500"')+'>'+(t?esc(t):'계획 없음')+'</div>'+(meta?'<div class="meta">'+meta+'</div>':'')+'</div><div class="rr"><b data-clk="'+s.k+'">'+clock(spent(c))+'</b><span>'+(planMinOf(cur,s)?'계획 '+dur(planMinOf(cur,s)*60000):'')+'</span></div><span class="chev">›</span></button>'+(subs.length?'<ul class="rsubs">'+subs.map(x=>'<li class="'+(x.done?'done':'')+'"><button class="ck" data-rsub="'+esc(x.id)+'" data-s="'+s.k+'" aria-label="'+esc(x.title)+' 완료" aria-pressed="'+(x.done?'true':'false')+'"'+(st.ready?'':' disabled')+'>'+ARROW+'</button><button class="rt" data-open="'+s.k+'">'+esc(x.title)+(x.est&&!x.done?' <span>'+x.est+'분</span>':'')+'</button></li>').join('')+'</ul>':'')+'</div>';
 }
 function renderToday(){
   const p=planOf(cur),v=day(cur),note=noteOf(cur);
@@ -897,10 +905,9 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-fb]');if(b
 
 /* add sheet */
 let aSub='math',aType=null,aMode=null;
-function syncAdd(auto){const k=$('adate').value,has=k&&planOf(k)[aSub];if(auto)aMode=has?'sub':'main';
-  document.querySelectorAll('#amode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.am===aMode));
+function syncAdd(){const k=$('adate').value,has=k&&planOf(k)[aSub];aMode='main';
   $('aestl').textContent=aMode==='main'?'계획 시간(분)':'예상 시간(분)';$('atype').parentElement.style.display=aMode==='main'?'none':'';
-  $('ahint').textContent=aMode==='main'?(has?'이날 '+subjOf(aSub).n+' 제목 "'+planOf(k)[aSub]+'"을 이 이름으로 바꿔요.':'이날 '+subjOf(aSub).n+'의 할 일 제목이 돼요.'):(has?'"'+planOf(k)[aSub]+'" 아래 세부 할 일로 들어가요.':'제목 없이 세부 할 일만 추가돼요.')}
+  $('ahint').textContent=aMode==='main'?(has?'이날 '+subjOf(aSub).n+' 제목 "'+planOf(k)[aSub]+'"을 이 이름으로 바꿔요.':'이날 '+subjOf(aSub).n+'의 할 일 제목이 돼요. 세부 할 일은 할 일을 눌러 들어가서 추가해요.'):(has?'"'+planOf(k)[aSub]+'" 아래 세부 할 일로 들어가요.':'제목 없이 세부 할 일만 추가돼요.')}
 function openAdd(){
   if(!st.ready)return;aSub=view==='detail'?curSubj:aSub;aType=null;
   if(!SUBJ.some(s=>s.k===aSub))aSub=SUBJ[0].k;$('asub').innerHTML=SUBJ.map(s=>'<button type="button" class="chip sj" style="--c:'+s.c+';--b:'+s.b+'" data-as="'+s.k+'" aria-pressed="'+(s.k===aSub)+'">'+esc(s.n)+'</button>').join('');
@@ -910,7 +917,7 @@ function openAdd(){
 $('fab').addEventListener('click',openAdd);
 $('asub').addEventListener('click',e=>{const b=e.target.closest('[data-as]');if(!b)return;aSub=b.dataset.as;document.querySelectorAll('#asub button').forEach(x=>x.setAttribute('aria-pressed',x===b));syncAdd(true)});
 $('adate').addEventListener('change',()=>syncAdd(true));
-$('amode').addEventListener('click',e=>{const b=e.target.closest('[data-am]');if(!b)return;aMode=b.dataset.am;syncAdd(false)});
+
 $('atype').addEventListener('click',e=>{const b=e.target.closest('[data-aty]');if(!b)return;aType=aType===b.dataset.aty?null:b.dataset.aty;document.querySelectorAll('#atype button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.aty===aType))});
 $('acancel').addEventListener('click',()=>$('asheet').classList.remove('on'));
 $('asheet').addEventListener('click',e=>{if(e.target===$('asheet'))$('asheet').classList.remove('on')});
@@ -993,7 +1000,7 @@ foldify($('scMock'),'mock');
 $('gotoday').addEventListener('click',()=>{cur=clampK(todayKey<START?START:todayKey);renderToday()});
 $('prev').addEventListener('click',()=>{if(cur>MIN){cur=addDays(cur,-1);resetArm=null;renderToday()}});
 $('next').addEventListener('click',()=>{if(cur<MAX){cur=addDays(cur,1);resetArm=null;renderToday()}});
-$('tasks').addEventListener('click',e=>{const b=e.target.closest('[data-open]');if(b){curSubj=b.dataset.open;go('detail')}});
+$('tasks').addEventListener('click',e=>{const k=e.target.closest('[data-rsub]');if(k){act('done',k.dataset.s,k.dataset.rsub);return}const b=e.target.closest('[data-open]');if(b){curSubj=b.dataset.open;go('detail')}});
 $('detail').addEventListener('click',e=>{const fo=e.target.closest('[data-focus]');if(fo){openFocus(curSubj,fo.dataset.focus||null);return}const at=e.target.closest('[data-atype]');if(at){addEst=$('subEst')?.value||'';const keep=$('subIn')?.value||'';addType=addType===at.dataset.atype?null:at.dataset.atype;renderDetail();$('subIn').value=keep;return}
   const ty=e.target.closest('[data-typ]');if(ty&&st.ready){const v=clone(day(cur));const c=v.checks?.[ty.dataset.s];const x=c?.subs?.find(y=>y.id===ty.dataset.typ);if(x){const ks=Object.keys(TYP),now=x.type||inferType(x.title);x.type=ks[(ks.indexOf(now)+1)%ks.length];st.days[cur]=v;saveDay(cur);renderDetail()}return}
   const et=e.target.closest('[data-etitle]');if(et){if(!st.ready)return;const id=et.dataset.etitle,sk=curSubj,x=(day(cur).checks?.[sk]?.subs||[]).find(y=>y.id===id);if(!x)return;
