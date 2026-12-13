@@ -223,6 +223,7 @@ html.focusing,html.focusing body{background:#000}html.focusing .tabbar,html.focu
 <style>
 .btn{width:100%;min-height:50px;border:0;border-radius:14px;background:var(--deep);color:var(--onbtn);font-weight:700;font-size:16px;margin-bottom:12px}
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+#v-stat .chips,#v-score .chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity;padding:2px 0;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 24px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 24px),transparent)}#v-stat .chips::-webkit-scrollbar,#v-score .chips::-webkit-scrollbar{display:none}#v-stat .chips>*,#v-score .chips>*{flex:none;scroll-snap-align:start}#v-stat .chips>:last-child,#v-score .chips>:last-child{margin-right:24px}
 .chip{min-height:36px;padding:0 14px;border:1px solid var(--line);border-radius:99px;background:var(--card);color:var(--ink);font-size:14px;white-space:nowrap}
 .chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .chip.sj[aria-pressed=true]{background:color-mix(in srgb,var(--b) 57%,var(--card));color:var(--c);border-color:transparent;font-weight:700}
@@ -642,7 +643,7 @@ function renderTaskScores(){
   h+='<div class="card"><h2>보충 필요 <span class="mute" style="font-size:13px;font-weight:500">정답률 50% 이하</span></h2>'+(low.length?low.slice().reverse().map(item).join(''):'<p class="mute" style="margin:0;font-size:14px">없어요.</p>')+'</div>';
   h+='<div class="card"><h2>전체 기록</h2>'+its.slice().reverse().map(item).join('')+'</div>';
   $('scTask').innerHTML=h;
-  lineChart($('tchart'),its.map(i=>({k:i.k,v:pct(i.sc),col:i.s.b})),{lo:0,hi:100,inv:false,ticks:[0,50,100],col:sj?sj.b:'var(--deep)',fmt:t=>t+'%'});
+  foldify($('scTask'),'task');lineChart($('tchart'),its.map(i=>({k:i.k,v:pct(i.sc),col:i.s.b})),{lo:0,hi:100,inv:false,ticks:[0,50,100],col:sj?sj.b:'var(--deep)',fmt:t=>t+'%'});
 }
 function renderScore(){
   document.querySelectorAll('#scseg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===scm));
@@ -797,7 +798,7 @@ function renderStat(){
   h+='<div class="card"><h2>집중 세션 <span class="mute" style="font-size:13px;font-weight:500">참고 지표</span></h2><div class="gr"><div class="stat"><b>'+lens.length+'회</b><span>세션 수</span></div><div class="stat"><b>'+(lens.length?dur(lens.reduce((a,b)=>a+b,0)/lens.length):'–')+'</b><span>평균 길이</span></div><div class="stat"><b>'+(lens.length?dur(Math.max(...lens)):'–')+'</b><span>가장 긴 세션</span></div></div>'+
     '<div style="margin-top:14px;font-size:13px;font-weight:700">시간대별 공부량</div><div class="hrs">'+hr.map(v=>'<i style="height:'+(v/hm2*100)+'%"></i>').join('')+'</div><div class="clab"><span>0시</span><span>6시</span><span>12시</span><span>18시</span><span>24시</span></div>'+
     '<p class="src">시작부터 정지까지가 한 세션이에요. 세션 길이나 시간대는 사람마다 맞는 방식이 달라서, 연구에서 정답이 정해진 지표는 아니에요. 내 패턴을 확인하는 용도로 보세요.</p></div>';
-  $('stat').innerHTML=h;
+  $('stat').innerHTML=h;foldify($('stat'),'stat');
 }
 $('stseg').addEventListener('click',e=>{const b=e.target.closest('button');if(b){stmode=b.dataset.m;renderStat()}});
 $('stat').addEventListener('click',e=>{const n=e.target.closest('[data-snav]');if(n){stAnchor=clampK(n.dataset.snav);renderStat();return}const c=e.target.closest('[data-ssj]');if(c){ssj=c.dataset.ssj;renderStat()}});
@@ -1010,6 +1011,7 @@ function showBanner(t){const b=$('banner');b.textContent=t;b.style.display=t?'bl
 /* events */
 document.querySelector('.tabbar').addEventListener('click',e=>{const b=e.target.closest('button');if(b)go(b.dataset.v)});
 ['fbfold','memofold'].forEach(id=>{const d=$(id);try{d.open=localStorage.getItem('dz-'+id)==='1'}catch(e){}d.addEventListener('toggle',()=>{try{localStorage.setItem('dz-'+id,d.open?'1':'0')}catch(e){}})});
+foldify($('scMock'),'mock');
 $('gotoday').addEventListener('click',()=>{cur=clampK(todayKey<START?START:todayKey);renderToday()});
 $('prev').addEventListener('click',()=>{if(cur>MIN){cur=addDays(cur,-1);resetArm=null;renderToday()}});
 $('next').addEventListener('click',()=>{if(cur<MAX){cur=addDays(cur,1);resetArm=null;renderToday()}});
