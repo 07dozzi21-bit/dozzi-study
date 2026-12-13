@@ -19,6 +19,9 @@
 .mono{--math:var(--ink);--mathb:var(--monob);--kor:var(--ink);--korb:var(--monob);--sci:var(--ink);--scib:var(--monob);--eng:var(--ink);--engb:var(--monob);--soc:var(--ink);--socb:var(--monob);--his:var(--ink);--hisb:var(--monob)}
 .mono .sset input[type=color]{visibility:hidden}
 .mtyp{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}.mtyp .chip{min-height:32px;padding:0 12px;font-size:13px}
+.selw{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 12px}.selw.one{grid-template-columns:minmax(0,1fr)}
+.sel{display:flex;flex-direction:column;gap:4px;min-width:0}.sel>span{font-size:12px;color:var(--mute);padding-left:2px}
+.sel select{appearance:none;-webkit-appearance:none;width:100%;min-height:44px;border:1px solid var(--line);border-radius:12px;background:var(--soft) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M8 9l4-4 4 4M8 15l4 4 4-4'/%3E%3C/svg%3E") no-repeat right 10px center/16px;color:var(--ink);font:inherit;font-size:15px;font-weight:600;padding:0 32px 0 12px;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
 .colsw{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px;font-size:15px}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -223,7 +226,6 @@ html.focusing,html.focusing body{background:#000}html.focusing .tabbar,html.focu
 <style>
 .btn{width:100%;min-height:50px;border:0;border-radius:14px;background:var(--deep);color:var(--onbtn);font-weight:700;font-size:16px;margin-bottom:12px}
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
-#v-stat .chips,#v-score .chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity;padding:2px 0;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 24px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 24px),transparent)}#v-stat .chips::-webkit-scrollbar,#v-score .chips::-webkit-scrollbar{display:none}#v-stat .chips>*,#v-score .chips>*{flex:none;scroll-snap-align:start}#v-stat .chips>:last-child,#v-score .chips>:last-child{margin-right:24px}
 .chip{min-height:36px;padding:0 14px;border:1px solid var(--line);border-radius:99px;background:var(--card);color:var(--ink);font-size:14px;white-space:nowrap}
 .chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .chip.sj[aria-pressed=true]{background:color-mix(in srgb,var(--b) 57%,var(--card));color:var(--c);border-color:transparent;font-weight:700}
@@ -245,7 +247,7 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{padding:8px 6px;t
   <div id="scMock">
   <button class="btn" id="addScore">+ 시험 기록 추가</button>
   <div class="card"><h2>과목별 추이</h2>
-    <div class="chips" id="cSubj"></div><div class="chips" id="cMetric"></div><div class="chips" id="cType"></div>
+    <div class="selw" id="cSel"></div>
     <svg class="chart" id="chart" role="img" aria-label="성적 추이 그래프"></svg>
     <div class="sum" id="csum"></div>
   </div>
@@ -436,6 +438,7 @@ function endSess(t,now){if(t&&t.running){t.sessions=[...(t.sessions||[]),{start:
 const pct=sc=>Math.round(sc.c/sc.t*100);
 const ARROW='<svg viewBox="0 0 24 24"><path d="M5 12l4 4 10-10"/></svg>';
 const armed=id=>resetArm===id;
+const selHTML=(lab,attr,opts,cur)=>'<label class="sel"><span>'+lab+'</span><select data-sel="'+attr+'">'+opts.map(([v,t])=>'<option value="'+esc(v)+'"'+(v===cur?' selected':'')+'>'+esc(t)+'</option>').join('')+'</select></label>';
 const TYP={test:'문제풀이',input:'강의·읽기',memo:'암기',etc:'기타'};
 const inferType=t=>{t=t||'';if(/암기|외우|단어|어휘|연표|암송/.test(t))return 'memo';if(/풀|문제|기출|모의|테스트|퀴즈|N제|오답|백지|워크북|진단|채점/.test(t))return 'test';if(/강|읽|개념|정리|필기|요약/.test(t))return 'input';return 'etc'};
 let addType=null,addEst='';
@@ -633,7 +636,7 @@ function lineChart(svg,pts,opt){
 }
 function renderTaskScores(){
   const all=taskItems(),its=all.filter(i=>tsj==='all'||i.s.k===tsj),sj=SUBJ.find(x=>x.k===tsj);
-  let h='<div class="chips">'+['all',...SUBJ.map(x=>x.k)].map(k=>{const x=SUBJ.find(y=>y.k===k);return '<button class="chip'+(x?' sj':'')+'" data-tsj="'+k+'" aria-pressed="'+(k===tsj)+'"'+(x?' style="--c:'+x.c+';--b:'+x.b+'"':'')+'>'+(x?x.n:'전체')+'</button>'}).join('')+'</div>';
+  let h='<div class="selw one">'+selHTML('과목','tsj',[['all','전체'],...SUBJ.map(x=>[x.k,x.n])],tsj)+'</div>';
   if(!its.length){$('scTask').innerHTML=h+'<div class="card"><p class="mute" style="margin:0;font-size:14px">아직 채점한 할 일이 없어요. 과목 페이지에서 \'+ 성적\'을 누르면 여기에 모여요.</p></div>';return}
   const sumC=its.reduce((a,i)=>a+i.sc.c,0),sumT=its.reduce((a,i)=>a+i.sc.t,0),low=its.filter(i=>pct(i.sc)<=50);
   const first=pct(its[0].sc),last=pct(its[its.length-1].sc),gr=last-first;
@@ -651,9 +654,7 @@ function renderScore(){
   if(scm==='task'){renderTaskScores();return}
   const ex=EX.find(e=>e.k===cS);
   if(!ex.rel&&(cM==='std'||cM==='pct'))cM='grade';
-  $('cSubj').innerHTML=EX.map(e=>'<button class="chip sj" data-s="'+e.k+'" aria-pressed="'+(e.k===cS)+'" style="--c:'+e.c+';--b:'+e.b+'">'+e.n+'</button>').join('');
-  $('cMetric').innerHTML=METRICS.filter(m=>ex.rel||m.k==='grade'||m.k==='raw').map(m=>'<button class="chip" data-m="'+m.k+'" aria-pressed="'+(m.k===cM)+'">'+m.n+'</button>').join('');
-  $('cType').innerHTML=['전체',...TYPES].map(t=>'<button class="chip" data-t="'+t+'" aria-pressed="'+(t===cT)+'">'+t+'</button>').join('');
+  $('cSel').innerHTML=selHTML('과목','cS',EX.map(e=>[e.k,e.n]),cS)+selHTML('점수','cM',METRICS.filter(m=>ex.rel||m.k==='grade'||m.k==='raw').map(m=>[m.k,m.n]),cM)+selHTML('시험','cT',['전체',...TYPES].map(t=>[t,t]),cT);
   drawChart();
   const all=recList();
   if(!all.length)$('stable').innerHTML='<p class="mute" style="margin:0;font-size:14px">아직 기록이 없어요. 시험을 보고 나면 위 버튼으로 추가하세요.</p>';
@@ -769,7 +770,7 @@ function renderStat(){
   const step=stmode==='day'?1:stmode==='week'?7:0;
   const pk=step?addDays(stAnchor,-step):addDays(keys[0],-1),nk=step?addDays(stAnchor,step):addDays(keys[keys.length-1],1);
   let h='<div class="nav2"><button data-snav="'+pk+'" aria-label="이전"'+(keys[0]<=MIN?' disabled':'')+'>‹</button><b>'+esc(title)+'</b><button data-snav="'+nk+'" aria-label="다음"'+(nk>MAX?' disabled':'')+'>›</button></div>';
-  h+='<div class="chips">'+['all',...SUBJ.map(x=>x.k)].map(k=>{const x=SUBJ.find(y=>y.k===k);return '<button class="chip'+(x?' sj':'')+'" data-ssj="'+k+'" aria-pressed="'+(k===ssj)+'"'+(x?' style="--c:'+x.c+';--b:'+x.b+'"':'')+'>'+(x?x.n:'전체')+'</button>'}).join('')+'</div>';
+  h+='<div class="selw one">'+selHTML('과목','ssj',[['all','전체'],...SUBJ.map(x=>[x.k,x.n])],ssj)+'</div>';
   const studied=keys.filter(k=>subs.some(s=>dayTotal(k,s.k)>0)).length;
   h+='<div class="card"><h2>공부 시간</h2><div class="gr"><div class="stat"><b>'+dur(T)+'</b><span>총 시간</span></div><div class="stat"><b>'+(stmode==='day'?sess.length+'회':studied+'일')+'</b><span>'+(stmode==='day'?'공부 세션':'공부한 날')+'</span></div><div class="stat"><b>'+(planMin?pctOf(T,planMin*60000)+'%':'–')+'</b><span>계획 시간 대비</span></div></div>'+
     (ssj==='all'&&T?'<div style="margin-top:14px">'+SUBJ.map(s=>{const t=units.filter(u=>u.s.k===s.k).reduce((a,u)=>a+u.ms,0);return '<div class="bar" style="--b:'+s.b+'"><div class="lb"><span style="color:'+s.c+'">'+s.n+'</span><span>'+dur(t)+' · '+(pctOf(t,T)||0)+'%</span></div><div class="tr"><div class="fl" style="width:'+(pctOf(t,T)||0)+'%"></div></div></div>'}).join('')+'</div>':'')+'</div>';
@@ -1045,9 +1046,9 @@ $('prog').addEventListener('click',e=>{const n=e.target.closest('[data-pnav]');i
 $('scseg').addEventListener('click',e=>{const b=e.target.closest('button');if(b){scm=b.dataset.m;renderScore()}});
 $('scTask').addEventListener('click',e=>{const c=e.target.closest('[data-tsj]');if(c){tsj=c.dataset.tsj;renderTaskScores();return}const g=e.target.closest('[data-go]');if(g){const [k,sk]=g.dataset.go.split('|');cur=clampK(k);curSubj=sk;go('detail')}});
 $('addScore').addEventListener('click',()=>{if(st.ready)openForm()});
-$('cSubj').addEventListener('click',e=>{const b=e.target.closest('button');if(b){cS=b.dataset.s;renderScore()}});
-$('cMetric').addEventListener('click',e=>{const b=e.target.closest('button');if(b){cM=b.dataset.m;renderScore()}});
-$('cType').addEventListener('click',e=>{const b=e.target.closest('button');if(b){cT=b.dataset.t;renderScore()}});
+$('cSel').addEventListener('change',e=>{const t=e.target.closest('[data-sel]');if(!t)return;const v=t.value;if(t.dataset.sel==='cS')cS=v;else if(t.dataset.sel==='cM')cM=v;else cT=v;renderScore()});
+$('scTask').addEventListener('change',e=>{const t=e.target.closest('[data-sel=tsj]');if(t){tsj=t.value;renderTaskScores()}});
+$('stat').addEventListener('change',e=>{const t=e.target.closest('[data-sel=ssj]');if(t){ssj=t.value;renderStat()}});
 $('recs').addEventListener('click',e=>{const b=e.target.closest('.rec');if(b&&st.ready)openForm(b.dataset.id)});
 $('ddform').addEventListener('submit',e=>{e.preventDefault();if(!st.ready)return;const n=$('ddname').value.trim(),d=$('dddate').value;if(!n||!d)return;const l=ddays();l.push({id:'d'+Date.now().toString(36),name:n,date:d});st.settings={...st.settings,kind:'settings',ddays:l};delete st.settings.sunung;save('settings',clone(st.settings));$('ddname').value='';$('dddate').value='';renderD()});
 $('ddlist').addEventListener('click',e=>{const b=e.target.closest('[data-ddel]');if(!b||!st.ready)return;const id=b.dataset.ddel;if(resetArm!=='dd'+id){resetArm='dd'+id;renderD();return}resetArm=null;const l=ddays().filter(x=>x.id!==id);st.settings={...st.settings,kind:'settings',ddays:l};delete st.settings.sunung;save('settings',clone(st.settings));renderD()});
