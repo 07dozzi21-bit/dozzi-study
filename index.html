@@ -328,7 +328,8 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{padding:8px 6px;t
 <div class="sheet" id="asheet"><form id="aform" novalidate>
   <h2>할 일 추가</h2>
   <div class="fld"><label>과목</label><div class="chips" id="asub" style="margin:0"></div></div>
-  <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px"><div class="fld"><label for="adate">날짜</label><input type="date" id="adate"></div><div class="fld"><label for="aest">예상 시간(분)</label><input id="aest" inputmode="numeric" placeholder="선택"></div></div>
+  <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px"><div class="fld"><label for="adate">날짜</label><input type="date" id="adate"></div><div class="fld"><label for="aest" id="aestl">예상 시간(분)</label><input id="aest" inputmode="numeric" placeholder="선택"></div></div>
+  <div class="fld"><label>어디에 넣을까요</label><div class="seg" id="amode" style="margin:0"><button type="button" data-am="main">과목 할 일(제목)</button><button type="button" data-am="sub">세부 할 일</button></div><p class="mute" id="ahint" style="font-size:13px;margin:6px 2px 0"></p></div>
   <div class="fld"><label for="atitle">할 일</label><input id="atitle" maxlength="80" placeholder="할 일 입력"></div>
   <div class="fld"><label>종류</label><div class="chips" id="atype" style="margin:0"></div></div>
   <div class="err" id="aerr"></div>
@@ -895,21 +896,28 @@ $('copyData').addEventListener('click',async()=>{try{await navigator.clipboard.w
 document.addEventListener('click',e=>{const b=e.target.closest('[data-fb]');if(b)runFeedback(b.dataset.fb)});
 
 /* add sheet */
-let aSub='math',aType=null;
+let aSub='math',aType=null,aMode=null;
+function syncAdd(auto){const k=$('adate').value,has=k&&planOf(k)[aSub];if(auto)aMode=has?'sub':'main';
+  document.querySelectorAll('#amode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.am===aMode));
+  $('aestl').textContent=aMode==='main'?'계획 시간(분)':'예상 시간(분)';$('atype').parentElement.style.display=aMode==='main'?'none':'';
+  $('ahint').textContent=aMode==='main'?(has?'이날 '+subjOf(aSub).n+' 제목 "'+planOf(k)[aSub]+'"을 이 이름으로 바꿔요.':'이날 '+subjOf(aSub).n+'의 할 일 제목이 돼요.'):(has?'"'+planOf(k)[aSub]+'" 아래 세부 할 일로 들어가요.':'제목 없이 세부 할 일만 추가돼요.')}
 function openAdd(){
   if(!st.ready)return;aSub=view==='detail'?curSubj:aSub;aType=null;
   if(!SUBJ.some(s=>s.k===aSub))aSub=SUBJ[0].k;$('asub').innerHTML=SUBJ.map(s=>'<button type="button" class="chip sj" style="--c:'+s.c+';--b:'+s.b+'" data-as="'+s.k+'" aria-pressed="'+(s.k===aSub)+'">'+esc(s.n)+'</button>').join('');
   $('atype').innerHTML=Object.keys(TYP).map(t=>'<button type="button" class="chip" data-aty="'+t+'" aria-pressed="false">'+TYP[t]+'</button>').join('');
-  $('adate').value=cur;$('atitle').value='';$('aest').value='';$('aerr').textContent='';$('asheet').classList.add('on');
+  $('adate').value=cur;$('atitle').value='';$('aest').value='';$('aerr').textContent='';syncAdd(true);$('asheet').classList.add('on');
 }
 $('fab').addEventListener('click',openAdd);
-$('asub').addEventListener('click',e=>{const b=e.target.closest('[data-as]');if(!b)return;aSub=b.dataset.as;document.querySelectorAll('#asub button').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+$('asub').addEventListener('click',e=>{const b=e.target.closest('[data-as]');if(!b)return;aSub=b.dataset.as;document.querySelectorAll('#asub button').forEach(x=>x.setAttribute('aria-pressed',x===b));syncAdd(true)});
+$('adate').addEventListener('change',()=>syncAdd(true));
+$('amode').addEventListener('click',e=>{const b=e.target.closest('[data-am]');if(!b)return;aMode=b.dataset.am;syncAdd(false)});
 $('atype').addEventListener('click',e=>{const b=e.target.closest('[data-aty]');if(!b)return;aType=aType===b.dataset.aty?null:b.dataset.aty;document.querySelectorAll('#atype button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.aty===aType))});
 $('acancel').addEventListener('click',()=>$('asheet').classList.remove('on'));
 $('asheet').addEventListener('click',e=>{if(e.target===$('asheet'))$('asheet').classList.remove('on')});
 $('aform').addEventListener('submit',e=>{e.preventDefault();if(!st.ready)return;const title=$('atitle').value.trim(),k=$('adate').value;
-  if(!title){$('aerr').textContent='할 일을 입력해 주세요.';return}if(!k||k<MIN||k>MAX){$('aerr').textContent='2026-12-01부터 2027-11-30 사이 날짜를 골라 주세요.';return}
+  if(!title){$('aerr').textContent='할 일을 입력해 주세요.';return}if(!k||k<MIN||k>MAX){$('aerr').textContent=MIN+'부터 '+MAX+' 사이 날짜를 골라 주세요.';return}
   const est=parseInt($('aest').value,10),v=clone(day(k));v.date=k;v.checks=v.checks||{};const c=v.checks[aSub]=v.checks[aSub]||{};
+  if(aMode==='main'){v.plan={...planOf(k),...(v.plan||{})};v.plan[aSub]=title;if(v.note==null)v.note=noteOf(k);if(est>=0&&$('aest').value!==''){v.planMin={...(v.planMin||{})};v.planMin[aSub]=Math.min(est,900)}st.days[k]=v;saveDay(k);$('asheet').classList.remove('on');cur=k;curSubj=aSub;go('detail');return}
   const it={id:'t'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),title,type:aType||inferType(title),done:false,sessions:[]};if(est>0)it.est=est;
   c.subs=[...(c.subs||[]),it];st.days[k]=v;saveDay(k);$('asheet').classList.remove('on');cur=k;curSubj=aSub;go('detail')});
 
