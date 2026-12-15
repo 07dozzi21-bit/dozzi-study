@@ -348,6 +348,23 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{padding:8px 6px;t
 .tabbar button{border:0;background:none;color:var(--mute);display:grid;justify-items:center;gap:2px;font-size:11px;min-height:52px;padding:4px 0}
 .tabbar svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .tabbar button[aria-current=page]{color:var(--ink);font-weight:700}.tabbar button[aria-current=page] svg{stroke-width:2.3}
+@media (min-width:960px){
+  body{padding-left:224px}
+  .tabbar{top:0;bottom:0;right:auto;width:224px;border-top:0;border-right:1px solid var(--line);padding:22px 12px;background:var(--card);backdrop-filter:none}
+  .tabbar .in{display:flex;flex-direction:column;gap:4px;max-width:none}
+  .tabbar .in::before{content:"도찌공부";font-weight:900;font-size:20px;color:var(--priv);padding:4px 14px 18px}
+  .tabbar button{display:flex;align-items:center;justify-content:flex-start;gap:12px;font-size:15px;min-height:46px;padding:0 14px;border-radius:12px}
+  .tabbar button:hover{background:var(--soft);color:var(--ink)}
+  .tabbar button[aria-current=page]{background:color-mix(in srgb,var(--priv) 12%,transparent);color:var(--priv)}
+  .tabbar svg{width:22px;height:22px}
+  .hband .hin,.wrap{max-width:1040px}
+  .wrap{padding:12px 32px 40px}.hband .hin{padding:0 18px}
+  .fab{right:max(32px,calc((100vw - 224px)/2 - 500px));bottom:32px}
+  .sheet{align-items:center;padding-left:224px}
+  .sheet form{max-width:560px;border-radius:22px;max-height:86vh;padding:24px 22px}
+  html.focusing body{padding-left:0}
+  .card{border-radius:18px}
+}
 </style>
 <button class="fab" id="fab" aria-label="할 일 추가">+</button>
 <div class="sheet" id="asheet"><form id="aform" novalidate>
